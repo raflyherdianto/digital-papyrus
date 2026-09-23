@@ -76,7 +76,7 @@
 </nav>
 
 <script>
-  import { getBooks } from '../lib/api';
+  import { getBooks, formatAuthors } from '../lib/api';
 
   const toggleBtn = document.getElementById('mobile-menu-toggle');
   const mobileMenu = document.getElementById('mobile-menu');
@@ -128,7 +128,7 @@
                   <img src="${book.image_url}" alt="${book.title}" class="w-12 h-16 object-cover rounded" loading="lazy" />
                   <div class="flex-1 min-w-0">
                     <h4 class="text-sm font-bold text-primary truncate">${book.title}</h4>
-                    <p class="text-xs text-on-surface-variant truncate">${book.author}</p>
+                    <p class="text-xs text-on-surface-variant truncate">${formatAuthors(book.author)}</p>
                     <div class="flex items-center gap-2 mt-1">
                       <span class="text-xs font-bold text-tertiary">Rp ${book.price.toLocaleString('id-ID')}</span>
                       <span class="text-xs text-on-surface-variant">★ ${book.rating}</span>

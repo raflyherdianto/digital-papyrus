@@ -226,6 +226,66 @@ export function slugifyCategory(value: string): string {
   return slug || 'category';
 }
 
+function isAcademicDegree(str: string): boolean {
+  const s = str.trim().replace(/\.$/, '');
+  return /^(?:S\.[A-Za-z.]+|M\.[A-Za-z.]+|Dr\.|Prof\.|Ph\.?D|B\.[A-Za-z.]+|Ir\.|Ns\.|Apt\.|Sp\.[A-Za-z.]*|LL\.?M)$/i.test(s) ||
+         /^(?:S\.Pd|M\.Pd|S\.E|M\.M|S\.Kom|M\.Kom|S\.T|M\.T|S\.Si|M\.Si|S\.H|M\.H|S\.Sos|M\.Sos|M\.Sc|B\.Sc|Ph\.D)$/i.test(s);
+}
+
+/** Parse combined author string into individual author names, handling academic degrees */
+export function parseAuthors(authorStr: string | null | undefined): string[] {
+  if (!authorStr || !authorStr.trim()) return [];
+  let s = authorStr.trim();
+  s = s.replace(/\s*[,–—-]?\s*\bdkk\.?\b/gi, '').trim();
+
+  let rawParts: string[] = [];
+  if (s.includes('–') || s.includes(' — ') || /\s+-\s+/.test(s)) {
+    const dashParts = s.split(/\s*[–—]\s*|\s+-\s+/).map(p => p.trim()).filter(Boolean);
+    dashParts.forEach(dp => {
+      const subParts = dp.split(/,\s*/).map(x => x.trim()).filter(Boolean);
+      let cur = '';
+      for (const sp of subParts) {
+        if (!cur) {
+          cur = sp;
+        } else if (isAcademicDegree(sp)) {
+          cur += ', ' + sp;
+        } else {
+          rawParts.push(cur);
+          cur = sp;
+        }
+      }
+      if (cur) rawParts.push(cur);
+    });
+  } else {
+    const commaParts = s.split(/,\s*/).map(p => p.trim()).filter(Boolean);
+    let cur = '';
+    for (const cp of commaParts) {
+      if (!cur) {
+        cur = cp;
+      } else if (isAcademicDegree(cp)) {
+        cur += ', ' + cp;
+      } else {
+        rawParts.push(cur);
+        cur = cp;
+      }
+    }
+    if (cur) rawParts.push(cur);
+  }
+  return rawParts.map(p => p.trim().replace(/^[,–—-]\s*|\s*[,–—-]$/g, '')).filter(Boolean);
+}
+
+/** Format author string: if more than 4 authors, display authors 1-4 followed by 'dkk' */
+export function formatAuthors(authorStr: string | null | undefined): string {
+  if (!authorStr || !authorStr.trim()) return '-';
+  const hadDkk = /\bdkk\.?\b/i.test(authorStr);
+  const authors = parseAuthors(authorStr);
+  if (authors.length === 0) return authorStr.trim();
+  if (authors.length > 4 || hadDkk) {
+    return authors.slice(0, 4).join(', ') + ', dkk';
+  }
+  return authors.join(', ');
+}
+
 // ─── Core Fetch Wrapper ──────────────────────────────────────────────
 
 async function apiFetch<T>(

@@ -285,6 +285,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     getBooks,
     getCategories,
     formatRupiah,
+    formatAuthors,
     slugifyCategory,
   } from "../lib/api";
   import type { Book, Category } from "../lib/api";
@@ -353,7 +354,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           }
         </div>
         <h3 class="font-headline font-bold text-primary text-base md:text-lg group-hover:text-tertiary transition-colors leading-snug">${book.title}</h3>
-        <p class="text-sm text-on-surface-variant mt-1">${book.author}</p>
+        <p class="text-sm text-on-surface-variant mt-1">${formatAuthors(book.author)}</p>
         <div class="flex items-center justify-between mt-3">
           <p class="font-headline font-extrabold text-primary text-sm">${priceStr}</p>
           <div class="flex items-center gap-1">

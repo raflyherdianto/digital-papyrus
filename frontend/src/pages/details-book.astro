@@ -133,7 +133,7 @@ const pendingBookId = Astro.url.searchParams.get('add_to_cart');
 </BaseLayout>
 
 <script>
-  import { getBook, getBooks, formatRupiah, slugifyCategory, isAuthenticated } from '../lib/api';
+  import { getBook, getBooks, formatRupiah, formatAuthors, slugifyCategory, isAuthenticated } from '../lib/api';
 
   // Tab switching
   const tabIds = ['synopsis', 'details'];
@@ -209,7 +209,7 @@ const pendingBookId = Astro.url.searchParams.get('add_to_cart');
       badge.className = `inline-block px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-full mb-3 md:mb-4 ${getBadgeClasses(badgeText)}`;
       badge.classList.remove('hidden');
       document.getElementById('bookTitle')!.textContent = book.title;
-      document.getElementById('bookAuthor')!.textContent = book.author;
+      document.getElementById('bookAuthor')!.textContent = formatAuthors(book.author);
       document.getElementById('bookRating')!.textContent = book.rating.toFixed(1);
       document.getElementById('bookReviews')!.textContent = `(${book.review_count} reviews)`;
 
@@ -333,7 +333,7 @@ const pendingBookId = Astro.url.searchParams.get('add_to_cart');
                 : `<div class="w-full h-full flex items-center justify-center"><span class="material-symbols-outlined text-4xl text-stone-300">auto_stories</span></div>`}
             </div>
             <h3 class="font-headline font-bold text-primary text-base md:text-lg group-hover:text-tertiary transition-colors">${book.title}</h3>
-            <p class="text-sm text-on-surface-variant">${book.author}</p>
+            <p class="text-sm text-on-surface-variant">${formatAuthors(book.author)}</p>
           </a>`).join('');
 
         document.getElementById('relatedSection')!.classList.remove('hidden');

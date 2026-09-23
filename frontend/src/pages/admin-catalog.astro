@@ -108,9 +108,14 @@ import AdminLayout from '../layouts/AdminLayout.astro';
               <label class="text-xs font-bold text-stone-500 uppercase tracking-wider">Book Title *</label>
               <input name="title" type="text" required class="w-full bg-surface py-2.5 px-4 rounded-xl text-sm border border-stone-200 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" placeholder="Example: The Art of Digital Writing" />
             </div>
-            <div class="space-y-2">
-              <label class="text-xs font-bold text-stone-500 uppercase tracking-wider">Author *</label>
-              <input name="author" type="text" required class="w-full bg-surface py-2.5 px-4 rounded-xl text-sm border border-stone-200 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" placeholder="Example: Jane Doe" />
+            <div class="md:col-span-2 space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold text-stone-500 uppercase tracking-wider">Author(s) *</label>
+                <button type="button" id="addBookAddAuthorBtn" class="text-xs font-bold text-primary hover:text-primary/80 flex items-center gap-1 transition-colors">
+                  <span class="material-symbols-outlined text-sm">add</span> Tambah Penulis
+                </button>
+              </div>
+              <div id="addBookAuthorsContainer" class="space-y-2"></div>
             </div>
             <div class="space-y-2">
               <label class="text-xs font-bold text-stone-500 uppercase tracking-wider">ISBN</label>
@@ -243,9 +248,14 @@ import AdminLayout from '../layouts/AdminLayout.astro';
               <label class="text-xs font-bold text-stone-500 uppercase tracking-wider">Book Title *</label>
               <input name="title" type="text" required class="w-full bg-surface py-2.5 px-4 rounded-xl text-sm border border-stone-200 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" placeholder="Example: The Art of Digital Writing" />
             </div>
-            <div class="space-y-2">
-              <label class="text-xs font-bold text-stone-500 uppercase tracking-wider">Author *</label>
-              <input name="author" type="text" required class="w-full bg-surface py-2.5 px-4 rounded-xl text-sm border border-stone-200 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" placeholder="Example: Jane Doe" />
+            <div class="md:col-span-2 space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold text-stone-500 uppercase tracking-wider">Author(s) *</label>
+                <button type="button" id="editBookAddAuthorBtn" class="text-xs font-bold text-primary hover:text-primary/80 flex items-center gap-1 transition-colors">
+                  <span class="material-symbols-outlined text-sm">add</span> Tambah Penulis
+                </button>
+              </div>
+              <div id="editBookAuthorsContainer" class="space-y-2"></div>
             </div>
             <div class="space-y-2">
               <label class="text-xs font-bold text-stone-500 uppercase tracking-wider">ISBN</label>
@@ -474,7 +484,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
   </div>
 
   <script>
-    import { getBooks, getBook, createBook, updateBook, deleteBook, formatRupiah, isAuthenticated, getCategories, uploadImage, validateBook } from '../lib/api';
+    import { getBooks, getBook, createBook, updateBook, deleteBook, formatRupiah, isAuthenticated, getCategories, uploadImage, validateBook, parseAuthors, formatAuthors } from '../lib/api';
     import type { Book, BookFilter } from '../lib/api';
 
     // ─── Auth guard ──────────────────────────────────────────────
@@ -543,6 +553,78 @@ import AdminLayout from '../layouts/AdminLayout.astro';
     }
 
     // ─── Helpers ─────────────────────────────────────────────────
+    function renderAuthorInputs(containerId: string, authors: string[]) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+      const list = authors.length > 0 ? authors : [''];
+      list.forEach((author) => {
+        createAuthorRow(container, author);
+      });
+      updateAuthorRemoveButtons(container);
+    }
+
+    function createAuthorRow(container: HTMLElement, value: string = '') {
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2 author-row';
+      row.innerHTML = `
+        <input type="text" class="author-input flex-1 bg-surface py-2.5 px-4 rounded-xl text-sm border border-stone-200 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all" placeholder="Contoh: Jane Doe" value="${value.replace(/"/g, '&quot;')}" />
+        <button type="button" class="remove-author-btn p-2 text-stone-400 hover:text-red-500 transition-colors rounded-xl hover:bg-red-50 flex items-center justify-center flex-shrink-0" title="Hapus Penulis">
+          <span class="material-symbols-outlined text-lg">delete</span>
+        </button>
+      `;
+      const removeBtn = row.querySelector('.remove-author-btn') as HTMLButtonElement;
+      removeBtn.addEventListener('click', () => {
+        const totalRows = container.querySelectorAll('.author-row').length;
+        if (totalRows > 1) {
+          row.remove();
+          updateAuthorRemoveButtons(container);
+        } else {
+          const input = row.querySelector('.author-input') as HTMLInputElement;
+          if (input) input.value = '';
+        }
+      });
+      container.appendChild(row);
+      updateAuthorRemoveButtons(container);
+      return row;
+    }
+
+    function updateAuthorRemoveButtons(container: HTMLElement) {
+      const rows = container.querySelectorAll('.author-row');
+      rows.forEach((row) => {
+        const btn = row.querySelector('.remove-author-btn') as HTMLButtonElement;
+        if (btn) {
+          if (rows.length <= 1) {
+            btn.classList.add('opacity-30', 'cursor-not-allowed');
+          } else {
+            btn.classList.remove('opacity-30', 'cursor-not-allowed');
+          }
+        }
+      });
+    }
+
+    function getAuthorsFromContainer(containerId: string): string[] {
+      const container = document.getElementById(containerId);
+      if (!container) return [];
+      const inputs = container.querySelectorAll('.author-input') as NodeListOf<HTMLInputElement>;
+      return Array.from(inputs).map(i => i.value.trim()).filter(Boolean);
+    }
+
+    document.getElementById('addBookAddAuthorBtn')?.addEventListener('click', () => {
+      const container = document.getElementById('addBookAuthorsContainer');
+      if (container) {
+        const row = createAuthorRow(container, '');
+        (row.querySelector('.author-input') as HTMLInputElement)?.focus();
+      }
+    });
+
+    document.getElementById('editBookAddAuthorBtn')?.addEventListener('click', () => {
+      const container = document.getElementById('editBookAuthorsContainer');
+      if (container) {
+        const row = createAuthorRow(container, '');
+        (row.querySelector('.author-input') as HTMLInputElement)?.focus();
+      }
+    });
     function getStatusClasses(status: string) {
       switch (status) {
         case 'published': return { badge: 'bg-teal-100 text-teal-800', dot: 'bg-teal-600', label: 'Published' };
@@ -707,7 +789,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
             <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] lg:text-[11px] font-bold leading-none bg-surface-container text-primary whitespace-nowrap">${book.badge || 'Regular'}</span>
           </td>
           <td class="py-3.5 md:py-4 px-2.5 lg:px-4 whitespace-nowrap lg:whitespace-normal">
-            <div class="truncate max-w-[90px] lg:max-w-[130px] font-medium text-stone-600 text-xs md:text-sm" title="${book.author}">${book.author}</div>
+            <div class="truncate max-w-[90px] lg:max-w-[130px] font-medium text-stone-600 text-xs md:text-sm" title="${book.author}">${formatAuthors(book.author)}</div>
           </td>
           <td class="py-3.5 md:py-4 px-2.5 lg:px-4 font-bold text-primary whitespace-nowrap text-xs md:text-sm">${book.price > 0 ? formatRupiah(book.price) : '--'}</td>
           <td class="py-3.5 md:py-4 px-2.5 lg:px-4 whitespace-nowrap">
@@ -793,7 +875,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
             const book = await getBook(id);
             document.getElementById('viewBookCover')!.setAttribute('src', book.image_url || '');
             document.getElementById('viewBookTitle')!.textContent = book.title;
-            document.getElementById('viewBookAuthor')!.textContent = book.author;
+            document.getElementById('viewBookAuthor')!.textContent = formatAuthors(book.author);
             const st = getStatusClasses(book.status);
             document.getElementById('viewBookStatus')!.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${st.dot}"></span> ${st.label}`;
             document.getElementById('viewBookStatus')!.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold ${st.badge}`;
@@ -870,7 +952,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
             const form = document.getElementById('editBookForm') as HTMLFormElement;
             (form.querySelector('[name="id"]') as HTMLInputElement).value = book.id;
             (form.querySelector('[name="title"]') as HTMLInputElement).value = book.title;
-            (form.querySelector('[name="author"]') as HTMLInputElement).value = book.author;
+            renderAuthorInputs('editBookAuthorsContainer', parseAuthors(book.author));
             (form.querySelector('[name="isbn"]') as HTMLInputElement).value = book.isbn || '';
             (form.querySelector('[name="badge"]') as HTMLSelectElement).value = book.badge || 'Regular';
             (form.querySelector('[name="ggkey"]') as HTMLInputElement).value = (book.ggkey === "null" || !book.ggkey) ? '' : book.ggkey;
@@ -919,9 +1001,13 @@ import AdminLayout from '../layouts/AdminLayout.astro';
     }
 
     // ─── Create Book ─────────────────────────────────────────────
+    // Initial blank author input for Add Book modal
+    renderAuthorInputs('addBookAuthorsContainer', ['']);
+
     document.getElementById('addBookBtn')?.addEventListener('click', () => {
       (document.getElementById('addBookForm') as HTMLFormElement).reset();
       document.getElementById('addBookAlert')?.classList.add('hidden');
+      renderAuthorInputs('addBookAuthorsContainer', ['']);
       openModal('addBookModal');
     });
 
@@ -948,9 +1034,12 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         }
       }
 
+      const authors = getAuthorsFromContainer('addBookAuthorsContainer');
+      const authorStr = authors.join(', ');
+
       const payload = {
         title: formData.get('title') as string,
-        author: formData.get('author') as string,
+        author: authorStr,
         isbn: formData.get('isbn') as string,
         badge: formData.get('badge') as string,
         ggkey: formData.get('ggkey') as string,
@@ -1031,9 +1120,12 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         }
       }
 
+      const authors = getAuthorsFromContainer('editBookAuthorsContainer');
+      const authorStr = authors.join(', ');
+
       const payload = {
         title: formData.get('title') as string,
-        author: formData.get('author') as string,
+        author: authorStr,
         isbn: formData.get('isbn') as string,
         badge: formData.get('badge') as string,
         ggkey: formData.get('ggkey') as string,
