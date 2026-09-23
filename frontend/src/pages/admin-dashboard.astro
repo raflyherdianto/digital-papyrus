@@ -95,7 +95,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
   </div>
 
   <script>
-    import { getBooks, getServices, formatRupiah, isAuthenticated, removeToken } from '../lib/api';
+    import { getBooks, getServices, formatRupiah, formatAuthors, isAuthenticated, removeToken } from '../lib/api';
 
     // Auth guard
     if (!isAuthenticated()) {
@@ -171,7 +171,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
                 </div>
               </td>
               <td class="py-4 md:py-5 px-3 md:px-4 align-middle font-medium text-stone-600">
-                <span class="break-words leading-snug" title="${book.author}">${book.author}</span>
+                <span class="break-words leading-snug" title="${book.author}">${formatAuthors(book.author)}</span>
               </td>
               <td class="py-4 md:py-5 px-3 md:px-4 align-middle font-bold font-mono text-primary whitespace-nowrap">${formatRupiah(book.price)}</td>
               <td class="py-4 md:py-5 px-3 md:px-4 align-middle whitespace-nowrap">${getStatusHTML(book.status)}</td>

@@ -467,7 +467,7 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
 </CustomerLayout>
 
 <script>
-  import { getCurrentUser, createOrder, getBooks, getServices, formatRupiah, isAuthenticated, parseFeatures, checkCustomerOrderPayment, confirmCustomerOrderPayment, cancelCustomerOrder, settingsApi, shippingApi } from "../lib/api";
+  import { getCurrentUser, createOrder, getBooks, getServices, formatRupiah, formatAuthors, isAuthenticated, parseFeatures, checkCustomerOrderPayment, confirmCustomerOrderPayment, cancelCustomerOrder, settingsApi, shippingApi } from "../lib/api";
   import QRCode from "qrcode";
 
   // Auth Guard
@@ -898,7 +898,7 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
               ${coverHtml}
               <div class="flex-1 min-w-0">
                 <h5 class="text-sm font-bold text-stone-900 truncate group-hover:text-primary transition-colors">${book.title}</h5>
-                <p class="text-xs text-stone-500 truncate mt-0.5">${book.author}</p>
+                <p class="text-xs text-stone-500 truncate mt-0.5">${formatAuthors(book.author)}</p>
                 <div class="text-sm font-extrabold text-primary mt-2">${formatRupiah(book.price)}</div>
               </div>
             </div>
@@ -1083,7 +1083,7 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
             <div>
               ${typeBadge}
               <h4 class="text-base font-bold text-stone-900 leading-tight mb-1 pr-8">${item.title}</h4>
-              <p class="text-sm text-stone-500">${item.author || ""}</p>
+              <p class="text-sm text-stone-500">${item.author ? formatAuthors(item.author) : ""}</p>
             </div>
             <button class="remove-btn absolute top-4 right-4 sm:static text-stone-400 hover:text-red-500 transition-colors p-1.5 rounded-lg hover:bg-red-50" data-index="${index}" aria-label="Remove item">
               <span class="material-symbols-outlined text-xl">delete_outline</span>
