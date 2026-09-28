@@ -133,7 +133,7 @@ const pendingBookId = Astro.url.searchParams.get('add_to_cart');
 </BaseLayout>
 
 <script>
-  import { getBook, getBooks, formatRupiah, formatAuthors, slugifyCategory, isAuthenticated } from '../lib/api';
+  import { getBook, getBooks, formatRupiah, formatAuthors, formatAllAuthors, slugifyCategory, isAuthenticated } from '../lib/api';
 
   // Tab switching
   const tabIds = ['synopsis', 'details'];
@@ -200,7 +200,7 @@ const pendingBookId = Astro.url.searchParams.get('add_to_cart');
       // Cover
       const cover = document.getElementById('bookCover') as HTMLImageElement;
       cover.src = book.image_url || '';
-      cover.alt = `Cover buku ${book.title} oleh ${book.author}`;
+      cover.alt = `Cover buku ${book.title} oleh ${formatAllAuthors(book.author)}`;
 
       // Header
       const badgeText = book.badge || 'Regular';
@@ -209,7 +209,7 @@ const pendingBookId = Astro.url.searchParams.get('add_to_cart');
       badge.className = `inline-block px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-full mb-3 md:mb-4 ${getBadgeClasses(badgeText)}`;
       badge.classList.remove('hidden');
       document.getElementById('bookTitle')!.textContent = book.title;
-      document.getElementById('bookAuthor')!.textContent = formatAuthors(book.author);
+      document.getElementById('bookAuthor')!.textContent = formatAllAuthors(book.author);
       document.getElementById('bookRating')!.textContent = book.rating.toFixed(1);
       document.getElementById('bookReviews')!.textContent = `(${book.review_count} reviews)`;
 
@@ -250,7 +250,8 @@ const pendingBookId = Astro.url.searchParams.get('add_to_cart');
 
       // Details tab
       document.getElementById('bookDetailsGrid')!.innerHTML = `
-        <p><strong>Publisher:</strong> ${book.publisher || '-'}<br/>
+        <p><strong>Author:</strong> ${formatAllAuthors(book.author)}<br/>
+        <strong>Publisher:</strong> ${book.publisher || '-'}<br/>
         <strong>Publication Date:</strong> ${book.publication_date || '-'}<br/>
         <strong>Badge:</strong> ${book.badge || 'Regular'}<br/>
         <strong>GGKEY:</strong> ${formatMeta(book.ggkey)}<br/>

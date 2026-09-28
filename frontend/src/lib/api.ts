@@ -3,7 +3,7 @@
  * Handles all HTTP communication with the Go/Gin REST API.
  */
 
-const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'https://api.digitalpapyrus.web.id';
+const API_BASE_URL = (import.meta as any).env?.PUBLIC_API_URL || 'https://api.digitalpapyrus.web.id';
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -283,6 +283,14 @@ export function formatAuthors(authorStr: string | null | undefined): string {
   if (authors.length > 4 || hadDkk) {
     return authors.slice(0, 4).join(', ') + ', dkk';
   }
+  return authors.join(', ');
+}
+
+/** Format all authors: display all parsed author names joined by comma, without 'dkk' */
+export function formatAllAuthors(authorStr: string | null | undefined): string {
+  if (!authorStr || !authorStr.trim()) return '-';
+  const authors = parseAuthors(authorStr);
+  if (authors.length === 0) return authorStr.trim();
   return authors.join(', ');
 }
 
