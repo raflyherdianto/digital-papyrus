@@ -484,7 +484,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
   </div>
 
   <script>
-    import { getBooks, getBook, createBook, updateBook, deleteBook, formatRupiah, isAuthenticated, getCategories, uploadImage, validateBook, parseAuthors, formatAuthors } from '../lib/api';
+    import { API_BASE_URL, getBooks, getBook, createBook, updateBook, deleteBook, formatRupiah, isAuthenticated, getCategories, uploadImage, validateBook, parseAuthors, formatAuthors } from '../lib/api';
     import type { Book, BookFilter } from '../lib/api';
 
     // ─── Auth guard ──────────────────────────────────────────────
@@ -909,7 +909,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
               
               if (book.draft_url) {
                 // Draft documents could be from Google Drive or local
-                draftLink.href = book.draft_url.startsWith('http') ? book.draft_url : `http://localhost:8080${book.draft_url}`;
+                draftLink.href = /^https?:\/\//i.test(book.draft_url) ? book.draft_url : `${API_BASE_URL}/${book.draft_url.replace(/^\/+/, '')}`;
                 draftLink.parentElement!.classList.remove('hidden');
               } else {
                 draftLink.parentElement!.classList.add('hidden');

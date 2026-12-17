@@ -467,7 +467,7 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
 </CustomerLayout>
 
 <script>
-  import { getCurrentUser, createOrder, getBooks, getServices, formatRupiah, formatAuthors, isAuthenticated, parseFeatures, checkCustomerOrderPayment, confirmCustomerOrderPayment, cancelCustomerOrder, settingsApi, shippingApi } from "../lib/api";
+  import { API_BASE_URL, getCurrentUser, createOrder, getBooks, getServices, formatRupiah, formatAuthors, isAuthenticated, parseFeatures, checkCustomerOrderPayment, confirmCustomerOrderPayment, cancelCustomerOrder, settingsApi, shippingApi } from "../lib/api";
   import QRCode from "qrcode";
 
   // Auth Guard
@@ -801,22 +801,22 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
 
         try {
           if (currentUser.province) {
-            const provRes = await fetch("http://localhost:8080/api/v1/regions/provinces").then(r => r.json());
+            const provRes = await fetch(`${API_BASE_URL}/api/v1/regions/provinces`).then(r => r.json());
             const p = (provRes.data || []).find((x: any) => x.code === currentUser.province);
             if (p) provName = p.name;
           }
           if (currentUser.city) {
-            const cityRes = await fetch(`http://localhost:8080/api/v1/regions/provinces/${currentUser.province}/regencies`).then(r => r.json());
+            const cityRes = await fetch(`${API_BASE_URL}/api/v1/regions/provinces/${currentUser.province}/regencies`).then(r => r.json());
             const c = (cityRes.data || []).find((x: any) => x.code === currentUser.city);
             if (c) cityName = c.name;
           }
           if (currentUser.regency) {
-            const regRes = await fetch(`http://localhost:8080/api/v1/regions/regencies/${currentUser.city}/districts`).then(r => r.json());
+            const regRes = await fetch(`${API_BASE_URL}/api/v1/regions/regencies/${currentUser.city}/districts`).then(r => r.json());
             const r = (regRes.data || []).find((x: any) => x.code === currentUser.regency);
             if (r) regencyName = r.name;
           }
           if (currentUser.village) {
-            const villRes = await fetch(`http://localhost:8080/api/v1/regions/districts/${currentUser.regency}/villages`).then(r => r.json());
+            const villRes = await fetch(`${API_BASE_URL}/api/v1/regions/districts/${currentUser.regency}/villages`).then(r => r.json());
             const v = (villRes.data || []).find((x: any) => x.code === currentUser.village);
             if (v) villageName = v.name;
           }

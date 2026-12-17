@@ -53,9 +53,9 @@ The API will be available at `http://localhost:8080`.
 
 | Role        | Email                              | Password         |
 |-------------|-------------------------------------|-------------------|
-| Super Admin | superadmin@digitalpapyrus.web.id   | SuperAdmin@2026!  |
-| Author      | author@digitalpapyrus.web.id       | Demo@2026!        |
-| Customer    | customer@digitalpapyrus.web.id     | Demo@2026!        |
+| Super Admin | superadmin@digitalpapyruspublishing.com   | SuperAdmin@2026!  |
+| Author      | author@digitalpapyruspublishing.com       | Demo@2026!        |
+| Customer    | customer@digitalpapyruspublishing.com     | Demo@2026!        |
 
 > ⚠️ **Change all default passwords before deploying to production!**
 
@@ -98,7 +98,7 @@ The API will be available at `http://localhost:8080`.
 - **JWT Authentication** with HS256 signing and configurable expiry
 - **bcrypt** password hashing (cost=12)
 - **Rate Limiting** — 100 req/min general, 5 req/min for login
-- **CORS** — Restricted to `https://digitalpapyrus.web.id` in production
+- **CORS** — Restricted to `https://digitalpapyruspublishing.com` in production
 - **Security Headers** — HSTS, CSP, X-Frame-Options, X-Content-Type-Options
 - **Parameterized SQL queries** — SQL injection prevention
 - **Input validation & sanitization** on all endpoints
@@ -123,8 +123,8 @@ docker compose up -d --build
 
 | Domain                         | Target Container | Port |
 |--------------------------------|------------------|------|
-| `api.digitalpapyrus.web.id`    | dp-backend       | 8080 |
-| `digitalpapyrus.web.id`        | dp-frontend      | 80   |
+| `api.digitalpapyruspublishing.com`    | dp-backend       | 8080 |
+| `digitalpapyruspublishing.com`        | dp-frontend      | 80   |
 
 ## Testing
 

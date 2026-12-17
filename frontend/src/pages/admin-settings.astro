@@ -196,15 +196,13 @@ import AdminLayout from '../layouts/AdminLayout.astro';
 </AdminLayout>
 
 <script>
-  import { settingsApi } from '../lib/api';
+  import { API_BASE_URL as API_URL, settingsApi } from '../lib/api';
 
   interface DropdownOption {
     code: string;
     name: string;
     [key: string]: any;
   }
-
-  const API_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:8080';
 
   function initSearchableDropdown(
     inputEl: HTMLInputElement,

@@ -123,7 +123,7 @@ func Load() *Config {
 			ExpiryTime: time.Duration(getEnvAsInt("JWT_EXPIRY_HOURS", 24)) * time.Hour,
 		},
 		CORS: CORSConfig{
-			AllowedOrigins: getEnvAsSlice("CORS_ALLOWED_ORIGINS", []string{"https://digitalpapyrus.web.id", "https://www.digitalpapyrus.web.id", "http://localhost:4321"}, ","),
+			AllowedOrigins: getEnvAsSlice("CORS_ALLOWED_ORIGINS", []string{"https://digitalpapyruspublishing.com", "https://www.digitalpapyruspublishing.com", "http://localhost:4321"}, ","),
 		},
 		Rate: RateConfig{
 			General: getEnvAsInt("RATE_LIMIT_GENERAL", 100),
@@ -136,10 +136,10 @@ func Load() *Config {
 			SuperAdminEmail:    getEnv("SEED_SUPERADMIN_EMAIL", "admin@local.dev"),
 			SuperAdminPassword: getEnv("SEED_SUPERADMIN_PASSWORD", "local-dev-password"),
 			SuperAdminName:     getEnv("SEED_SUPERADMIN_NAME", "Local Admin"),
-			DemoAuthorEmail:    getEnv("SEED_DEMO_AUTHOR_EMAIL", "author@digitalpapyrus.web.id"),
+			DemoAuthorEmail:    getEnv("SEED_DEMO_AUTHOR_EMAIL", "author@digitalpapyruspublishing.com"),
 			DemoAuthorPassword: getEnv("SEED_DEMO_AUTHOR_PASSWORD", "Demo@2026!"),
 			DemoAuthorName:     getEnv("SEED_DEMO_AUTHOR_NAME", "Demo Author"),
-			DemoCustomerEmail:    getEnv("SEED_DEMO_CUSTOMER_EMAIL", "customer@digitalpapyrus.web.id"),
+			DemoCustomerEmail:    getEnv("SEED_DEMO_CUSTOMER_EMAIL", "customer@digitalpapyruspublishing.com"),
 			DemoCustomerPassword: getEnv("SEED_DEMO_CUSTOMER_PASSWORD", "Demo@2026!"),
 			DemoCustomerName:     getEnv("SEED_DEMO_CUSTOMER_NAME", "Demo Customer"),
 		},

@@ -56,7 +56,7 @@ func TestGetService_NotFound(t *testing.T) {
 
 func TestCreateService_CustomerForbidden(t *testing.T) {
 	env := testutil.SetupTestEnv(t)
-	token := loginAndGetToken(t, env, "customer@digitalpapyrus.web.id", "Demo@2026!")
+	token := loginAndGetToken(t, env, "customer@digitalpapyruspublishing.com", "Demo@2026!")
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/services", nil)
 	req.Header.Set("Content-Type", "application/json")
@@ -73,7 +73,7 @@ func TestCreateService_CustomerForbidden(t *testing.T) {
 
 func TestDeleteService_AuthorForbidden(t *testing.T) {
 	env := testutil.SetupTestEnv(t)
-	token := loginAndGetToken(t, env, "author@digitalpapyrus.web.id", "Demo@2026!")
+	token := loginAndGetToken(t, env, "author@digitalpapyruspublishing.com", "Demo@2026!")
 
 	req := httptest.NewRequest(http.MethodDelete, "/api/v1/services/some-id", nil)
 	req.Header.Set("Authorization", "Bearer "+token)

@@ -391,7 +391,7 @@ id, title, description, icon, sort_order, is_active
 
 func seedOrders(db *sql.DB) error {
 	var customerID string
-	err := db.QueryRow("SELECT id FROM users WHERE email = 'customer@digitalpapyrus.web.id' LIMIT 1").Scan(&customerID)
+	err := db.QueryRow("SELECT id FROM users WHERE email = 'customer@digitalpapyruspublishing.com' LIMIT 1").Scan(&customerID)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			log.Println("[DB] Warning: customer user not found, skipping order seeding")
@@ -519,7 +519,7 @@ func seedReviews(db *sql.DB) error {
 	}
 
 	var customerID string
-	err = db.QueryRow("SELECT id FROM users WHERE email = 'customer@digitalpapyrus.web.id' LIMIT 1").Scan(&customerID)
+	err = db.QueryRow("SELECT id FROM users WHERE email = 'customer@digitalpapyruspublishing.com' LIMIT 1").Scan(&customerID)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			log.Println("[DB] Warning: customer user not found, skipping review seeding")

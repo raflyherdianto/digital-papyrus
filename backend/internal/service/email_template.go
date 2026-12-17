@@ -163,7 +163,7 @@ const OTPEmailTemplate = `<!DOCTYPE html>
         <div class="email-container">
           <!-- Header -->
           <div class="header">
-            <img src="https://digitalpapyrus.web.id/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
+            <img src="https://digitalpapyruspublishing.com/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
             <div class="header-logo">Digital Papyrus</div>
             <div class="header-tagline">Warisan Karya Bertemu Era Digital</div>
           </div>
@@ -201,8 +201,8 @@ const OTPEmailTemplate = `<!DOCTYPE html>
               <a href="mailto:digitalpapyrus15@gmail.com">digitalpapyrus15@gmail.com</a>.
             </p>
             <div class="social-links">
-              <a href="https://digitalpapyrus.web.id/" target="_blank">Website</a> &bull;
-              <a href="https://digitalpapyrus.web.id/katalog" target="_blank">Katalog Buku</a>
+              <a href="https://digitalpapyruspublishing.com/" target="_blank">Website</a> &bull;
+              <a href="https://digitalpapyruspublishing.com/katalog" target="_blank">Katalog Buku</a>
             </div>
           </div>
         </div>
@@ -366,7 +366,7 @@ const ResetPasswordEmailTemplate = `<!DOCTYPE html>
         <div class="email-container">
           <!-- Header -->
           <div class="header">
-            <img src="https://digitalpapyrus.web.id/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
+            <img src="https://digitalpapyruspublishing.com/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
             <div class="header-logo">Digital Papyrus</div>
             <div class="header-tagline">Warisan Karya Bertemu Era Digital</div>
           </div>
@@ -403,8 +403,8 @@ const ResetPasswordEmailTemplate = `<!DOCTYPE html>
               <a href="mailto:digitalpapyrus15@gmail.com">digitalpapyrus15@gmail.com</a>.
             </p>
             <div class="social-links">
-              <a href="https://digitalpapyrus.web.id/" target="_blank">Website</a> &bull;
-              <a href="https://digitalpapyrus.web.id/katalog" target="_blank">Katalog Buku</a>
+              <a href="https://digitalpapyruspublishing.com/" target="_blank">Website</a> &bull;
+              <a href="https://digitalpapyruspublishing.com/katalog" target="_blank">Katalog Buku</a>
             </div>
           </div>
         </div>
@@ -563,7 +563,7 @@ const PasswordChangedEmailTemplate = `<!DOCTYPE html>
         <div class="email-container">
           <!-- Header -->
           <div class="header">
-            <img src="https://digitalpapyrus.web.id/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
+            <img src="https://digitalpapyruspublishing.com/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
             <div class="header-logo">Digital Papyrus</div>
             <div class="header-tagline">Warisan Karya Bertemu Era Digital</div>
           </div>
@@ -597,8 +597,8 @@ const PasswordChangedEmailTemplate = `<!DOCTYPE html>
               <a href="mailto:digitalpapyrus15@gmail.com">digitalpapyrus15@gmail.com</a>.
             </p>
             <div class="social-links">
-              <a href="https://digitalpapyrus.web.id/" target="_blank">Website</a> &bull;
-              <a href="https://digitalpapyrus.web.id/katalog" target="_blank">Katalog Buku</a>
+              <a href="https://digitalpapyruspublishing.com/" target="_blank">Website</a> &bull;
+              <a href="https://digitalpapyruspublishing.com/katalog" target="_blank">Katalog Buku</a>
             </div>
           </div>
         </div>
@@ -845,7 +845,7 @@ const InvoiceEmailTemplate = `<!DOCTYPE html>
         <div class="email-container">
           <!-- Header -->
           <div class="header">
-            <img src="https://digitalpapyrus.web.id/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
+            <img src="https://digitalpapyruspublishing.com/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
             <div class="header-logo">Digital Papyrus</div>
             <div class="header-tagline">Warisan Karya Bertemu Era Digital</div>
           </div>
@@ -917,7 +917,7 @@ const InvoiceEmailTemplate = `<!DOCTYPE html>
             </table>
 
             <p style="text-align: center; color: #8c9fa2; font-size: 13px; margin-top: 40px;">
-              Anda dapat melacak status pesanan Anda melalui <a href="https://digitalpapyrus.web.id/customer-dashboard" style="color: #14383f; font-weight: 600; text-decoration: underline;">Dashboard Pelanggan</a>.
+              Anda dapat melacak status pesanan Anda melalui <a href="https://digitalpapyruspublishing.com/customer-dashboard" style="color: #14383f; font-weight: 600; text-decoration: underline;">Dashboard Pelanggan</a>.
             </p>
           </div>
           <!-- Footer -->
@@ -931,8 +931,8 @@ const InvoiceEmailTemplate = `<!DOCTYPE html>
               <a href="mailto:digitalpapyrus15@gmail.com">digitalpapyrus15@gmail.com</a>.
             </p>
             <div class="social-links">
-              <a href="https://digitalpapyrus.web.id/" target="_blank">Website</a> &bull;
-              <a href="https://digitalpapyrus.web.id/katalog" target="_blank">Katalog Buku</a>
+              <a href="https://digitalpapyruspublishing.com/" target="_blank">Website</a> &bull;
+              <a href="https://digitalpapyruspublishing.com/katalog" target="_blank">Katalog Buku</a>
             </div>
           </div>
         </div>
@@ -1154,7 +1154,7 @@ const DraftSubmissionEmailTemplate = `<!DOCTYPE html>
         <div class="email-container">
           <!-- Header -->
           <div class="header">
-            <img src="https://digitalpapyrus.web.id/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
+            <img src="https://digitalpapyruspublishing.com/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
             <div class="header-logo">Digital Papyrus</div>
             <div class="header-tagline">Warisan Karya Bertemu Era Digital</div>
           </div>
@@ -1202,7 +1202,7 @@ const DraftSubmissionEmailTemplate = `<!DOCTYPE html>
             </div>
 
             <p style="text-align: center; color: #8c9fa2; font-size: 13px; margin-top: 40px;">
-              Anda dapat memantau proses validasi melalui menu "View Progress" pada <a href="https://digitalpapyrus.web.id/customer-publish" style="color: #14383f; font-weight: 600; text-decoration: underline;">Halaman Publish</a>.
+              Anda dapat memantau proses validasi melalui menu "View Progress" pada <a href="https://digitalpapyruspublishing.com/customer-publish" style="color: #14383f; font-weight: 600; text-decoration: underline;">Halaman Publish</a>.
             </p>
           </div>
           <!-- Footer -->
@@ -1216,8 +1216,8 @@ const DraftSubmissionEmailTemplate = `<!DOCTYPE html>
               <a href="mailto:digitalpapyrus15@gmail.com">digitalpapyrus15@gmail.com</a>.
             </p>
             <div class="social-links">
-              <a href="https://digitalpapyrus.web.id/" target="_blank">Website</a> &bull;
-              <a href="https://digitalpapyrus.web.id/katalog" target="_blank">Katalog Buku</a>
+              <a href="https://digitalpapyruspublishing.com/" target="_blank">Website</a> &bull;
+              <a href="https://digitalpapyruspublishing.com/katalog" target="_blank">Katalog Buku</a>
             </div>
           </div>
         </div>
@@ -1392,7 +1392,7 @@ const ValidationApproveEmailTemplate = `<!DOCTYPE html>
         <div class="email-container">
           <!-- Header -->
           <div class="header">
-            <img src="https://digitalpapyrus.web.id/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
+            <img src="https://digitalpapyruspublishing.com/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
             <div class="header-logo">Digital Papyrus</div>
             <div class="header-tagline">Warisan Karya Bertemu Era Digital</div>
           </div>
@@ -1440,7 +1440,7 @@ const ValidationApproveEmailTemplate = `<!DOCTYPE html>
             </div>
 
             <p style="text-align: center; color: #8c9fa2; font-size: 13px; margin-top: 40px;">
-              Anda dapat memantau proses validasi melalui menu "View Progress" pada <a href="https://digitalpapyrus.web.id/customer-publish" style="color: #14383f; font-weight: 600; text-decoration: underline;">Halaman Publish</a>.
+              Anda dapat memantau proses validasi melalui menu "View Progress" pada <a href="https://digitalpapyruspublishing.com/customer-publish" style="color: #14383f; font-weight: 600; text-decoration: underline;">Halaman Publish</a>.
             </p>
           </div>
           <!-- Footer -->
@@ -1454,8 +1454,8 @@ const ValidationApproveEmailTemplate = `<!DOCTYPE html>
               <a href="mailto:digitalpapyrus15@gmail.com">digitalpapyrus15@gmail.com</a>.
             </p>
             <div class="social-links">
-              <a href="https://digitalpapyrus.web.id/" target="_blank">Website</a> &bull;
-              <a href="https://digitalpapyrus.web.id/katalog" target="_blank">Katalog Buku</a>
+              <a href="https://digitalpapyruspublishing.com/" target="_blank">Website</a> &bull;
+              <a href="https://digitalpapyruspublishing.com/katalog" target="_blank">Katalog Buku</a>
             </div>
           </div>
         </div>
@@ -1630,7 +1630,7 @@ const ValidationRejectEmailTemplate = `<!DOCTYPE html>
         <div class="email-container">
           <!-- Header -->
           <div class="header">
-            <img src="https://digitalpapyrus.web.id/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
+            <img src="https://digitalpapyruspublishing.com/logo.png" alt="Digital Papyrus Logo" class="header-logo-img" />
             <div class="header-logo">Digital Papyrus</div>
             <div class="header-tagline">Warisan Karya Bertemu Era Digital</div>
           </div>
@@ -1682,7 +1682,7 @@ const ValidationRejectEmailTemplate = `<!DOCTYPE html>
             </div>
 
             <p style="text-align: center; color: #8c9fa2; font-size: 13px; margin-top: 40px;">
-              Anda dapat memantau proses validasi melalui menu "View Progress" pada <a href="https://digitalpapyrus.web.id/customer-publish" style="color: #14383f; font-weight: 600; text-decoration: underline;">Halaman Publish</a>.
+              Anda dapat memantau proses validasi melalui menu "View Progress" pada <a href="https://digitalpapyruspublishing.com/customer-publish" style="color: #14383f; font-weight: 600; text-decoration: underline;">Halaman Publish</a>.
             </p>
           </div>
           <!-- Footer -->
@@ -1696,8 +1696,8 @@ const ValidationRejectEmailTemplate = `<!DOCTYPE html>
               <a href="mailto:digitalpapyrus15@gmail.com">digitalpapyrus15@gmail.com</a>.
             </p>
             <div class="social-links">
-              <a href="https://digitalpapyrus.web.id/" target="_blank">Website</a> &bull;
-              <a href="https://digitalpapyrus.web.id/katalog" target="_blank">Katalog Buku</a>
+              <a href="https://digitalpapyruspublishing.com/" target="_blank">Website</a> &bull;
+              <a href="https://digitalpapyruspublishing.com/katalog" target="_blank">Katalog Buku</a>
             </div>
           </div>
         </div>

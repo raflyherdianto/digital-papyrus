@@ -210,7 +210,7 @@ func TestCreateBook_ValidationError(t *testing.T) {
 
 func TestDeleteBook_CustomerForbidden(t *testing.T) {
 	env := testutil.SetupTestEnv(t)
-	token := loginAndGetToken(t, env, "customer@digitalpapyrus.web.id", "Demo@2026!")
+	token := loginAndGetToken(t, env, "customer@digitalpapyruspublishing.com", "Demo@2026!")
 
 	req := httptest.NewRequest(http.MethodDelete, "/api/v1/books/some-id", nil)
 	req.Header.Set("Authorization", "Bearer "+token)

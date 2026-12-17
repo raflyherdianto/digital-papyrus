@@ -279,7 +279,7 @@ func (s *AuthService) SendOTP(email string) error {
 	body := strings.Replace(OTPEmailTemplate, "184920", code, 1)
 	useCID := len(logoBytes) > 0
 	if useCID {
-		body = strings.Replace(body, "https://digitalpapyrus.web.id/logo.png", "cid:logo_cid", 1)
+		body = strings.Replace(body, "https://digitalpapyruspublishing.com/logo.png", "cid:logo_cid", 1)
 	}
 
 	// SMTP credentials and server info
@@ -401,7 +401,7 @@ func (s *AuthService) RequestPasswordReset(email string) error {
 
 	frontendURL := "http://localhost:4321"
 	if s.cfg.IsProduction() {
-		frontendURL = "https://digitalpapyrus.web.id"
+		frontendURL = "https://digitalpapyruspublishing.com"
 	}
 
 	resetLink := fmt.Sprintf("%s/reset-password?token=%s&email=%s", frontendURL, token, email)
@@ -431,7 +431,7 @@ func (s *AuthService) RequestPasswordReset(email string) error {
 	body := strings.Replace(ResetPasswordEmailTemplate, "RESET_LINK_PLACEHOLDER", resetLink, 1)
 	useCID := len(logoBytes) > 0
 	if useCID {
-		body = strings.Replace(body, "https://digitalpapyrus.web.id/logo.png", "cid:logo_cid", 1)
+		body = strings.Replace(body, "https://digitalpapyruspublishing.com/logo.png", "cid:logo_cid", 1)
 	}
 
 	smtpHost := s.cfg.SMTP.Host
@@ -592,7 +592,7 @@ func (s *AuthService) SendPasswordChangedNotification(email string) error {
 	
 	useCID := len(logoBytes) > 0
 	if useCID {
-		body = strings.Replace(body, "https://digitalpapyrus.web.id/logo.png", "cid:logo_cid", 1)
+		body = strings.Replace(body, "https://digitalpapyruspublishing.com/logo.png", "cid:logo_cid", 1)
 	}
 
 	smtpHost := s.cfg.SMTP.Host

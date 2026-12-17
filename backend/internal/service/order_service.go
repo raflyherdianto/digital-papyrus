@@ -137,7 +137,7 @@ func (s *OrderService) CreateOrder(input CreateOrderInput) (*model.Order, error)
 			if cleanName == "" {
 				cleanName = "customer"
 			}
-			custEmail = fmt.Sprintf("%s_%s@guest.digitalpapyrus.web.id", cleanName, uuid.New().String()[:6])
+			custEmail = fmt.Sprintf("%s_%s@guest.digitalpapyruspublishing.com", cleanName, uuid.New().String()[:6])
 		}
 		user, _ = s.userRepo.FindByEmail(custEmail)
 		if user == nil {
