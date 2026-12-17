@@ -115,25 +115,31 @@ import AuthLayout from '../layouts/AuthLayout.astro';
 </AuthLayout>
 
 <script>
-  import { login, setToken, isAuthenticated } from '../lib/api';
+  import { login } from '../lib/api';
+  import { getUser, setSession } from '../lib/session';
 
-  // Redirect if already logged in
-  if (isAuthenticated()) {
-    const userJson = localStorage.getItem('dp_user');
-    if (userJson) {
-      try {
-        const user = JSON.parse(userJson);
-        if (user.role === 'admin' || user.role === 'superadmin') {
-          window.location.href = '/admin-dashboard';
-        } else {
-          window.location.href = '/customer-dashboard';
+  function customerDestination(): string {
+    try {
+      const pending = sessionStorage.getItem('dp_redirect_after_login');
+      if (pending) {
+        sessionStorage.removeItem('dp_redirect_after_login');
+        const url = new URL(pending, window.location.origin);
+        if (url.origin === window.location.origin &&
+            /^\/details-book\/?$/.test(url.pathname) &&
+            url.searchParams.get('add_to_cart') === '1') {
+          return url.pathname + url.search + url.hash;
         }
-      } catch {
-        window.location.href = '/customer-dashboard';
       }
-    } else {
-      window.location.href = '/customer-dashboard';
+    } catch {
+      // The login remains usable if this optional cart state is unavailable.
     }
+    return '/customer-dashboard';
+  }
+
+  const signedIn = getUser<{ role?: string }>();
+  if (signedIn) {
+    const admin = signedIn.role === 'admin' || signedIn.role === 'superadmin';
+    window.location.replace(admin ? '/admin-dashboard' : customerDestination());
   }
 
   // Toggle password visibility
@@ -314,18 +320,8 @@ import AuthLayout from '../layouts/AuthLayout.astro';
           return;
         }
 
-        setToken(result.token);
-        // Store user info
-        localStorage.setItem('dp_user', JSON.stringify(result.user));
-        
-        // Check for pending redirect (e.g. add-to-cart flow)
-        const pendingRedirect = sessionStorage.getItem('dp_redirect_after_login');
-        if (pendingRedirect) {
-          sessionStorage.removeItem('dp_redirect_after_login');
-          window.location.href = pendingRedirect;
-        } else {
-          window.location.href = '/customer-dashboard';
-        }
+        setSession(result.token, result.user);
+        window.location.href = customerDestination();
       } catch (err: any) {
         const message = err?.message || 'Login failed. Please try again.';
         showError(message);

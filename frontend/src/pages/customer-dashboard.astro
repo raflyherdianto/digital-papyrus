@@ -125,26 +125,21 @@ import CustomerLayout from '../layouts/CustomerLayout.astro';
   </div>
 
   <script>
-    import { getCustomerOrders, cancelCustomerOrder, formatRupiah, isAuthenticated, removeToken } from '../lib/api';
+    import { getCustomerOrders, cancelCustomerOrder, formatRupiah } from '../lib/api';
+    import { isSessionTerminated, requireSession, getUser } from '../lib/session';
 
-    // Auth guard
-    if (!isAuthenticated()) {
-      window.location.href = '/customer-login';
-    }
+    if (requireSession('customer')) {
 
     // Greeting with user name & load profile
-    const userData = localStorage.getItem('dp_user');
-    if (userData) {
-      try {
-        const user = JSON.parse(userData);
-        const hour = new Date().getHours();
-        const greeting = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
-        document.getElementById('greetingText')!.textContent = `Good ${greeting}, ${user.name.split(' ')[0]}.`;
-        
-        // Populate profile card
-        document.getElementById('profileName')!.textContent = user.name || '--';
-        document.getElementById('profileEmail')!.textContent = user.email || '--';
-      } catch {}
+    const user = getUser<{ name?: string; email?: string }>();
+    if (user) {
+      const hour = new Date().getHours();
+      const greeting = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
+      document.getElementById('greetingText')!.textContent = `Good ${greeting}, ${(user.name || 'there').split(' ')[0]}.`;
+
+      // Populate profile card
+      document.getElementById('profileName')!.textContent = user.name || '--';
+      document.getElementById('profileEmail')!.textContent = user.email || '--';
     }
 
     // Status helper matching customer-transactions.astro styling
@@ -180,7 +175,7 @@ import CustomerLayout from '../layouts/CustomerLayout.astro';
           const stLower = (order.status || '').toLowerCase();
           if ((stLower === 'pending' || stLower === 'waiting_confirmation') && isExpired) {
             order.status = 'cancelled';
-            cancelCustomerOrder(order.id).catch(err => console.error("Failed auto-cancel order:", err));
+            cancelCustomerOrder(order.id).catch(err => { if (!isSessionTerminated(err)) console.error("Failed auto-cancel order:", err); });
           }
         });
         
@@ -236,17 +231,13 @@ import CustomerLayout from '../layouts/CustomerLayout.astro';
         }
 
       } catch (err: any) {
-        if (err?.status === 401) {
-          removeToken();
-          localStorage.removeItem('dp_user');
-          window.location.href = '/customer-login';
-          return;
-        }
+        if (isSessionTerminated(err)) return;
         document.getElementById('recentOrdersBody')!.innerHTML = `<tr><td colspan="5" class="py-12 text-center text-red-400">Failed to load orders history</td></tr>`;
         document.getElementById('ordersPagInfo')!.textContent = '';
       }
     }
 
     loadDashboard();
+    }
   </script>
 </CustomerLayout>

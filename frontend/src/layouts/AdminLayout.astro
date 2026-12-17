@@ -4,6 +4,7 @@
  * Provides sidebar navigation + top header bar.
  */
 import Head from './Head.astro';
+import ProtectedSession from '../components/ProtectedSession.astro';
 import AdminSidebar from '../components/AdminSidebar.astro';
 import AdminTopbar from '../components/AdminTopbar.astro';
 
@@ -16,47 +17,24 @@ const { title, activePage = 'dashboard' } = Astro.props;
 ---
 
 <Head title={title} description="Digital Papyrus Admin Console">
-  <!-- Authorization Middleware -->
-  <script is:inline>
-    (function() {
-      try {
-        const token = localStorage.getItem('dp_token');
-        if (!token) {
-          window.location.replace('/admin-login');
-          return;
-        }
-        const rawUser = localStorage.getItem('dp_user');
-        if (!rawUser) {
-          window.location.replace('/admin-login');
-          return;
-        }
-        const user = JSON.parse(rawUser);
-        if (user.role !== 'admin' && user.role !== 'superadmin') {
-          window.location.replace('/customer-dashboard');
-          return;
-        }
-      } catch (e) {
-        window.location.replace('/admin-login');
-      }
-    })();
-  </script>
+  <ProtectedSession area="admin">
+    <!-- Admin Sidebar -->
+    <AdminSidebar activePage={activePage} />
 
-  <!-- Admin Sidebar -->
-  <AdminSidebar activePage={activePage} />
+    <!-- Sidebar Backdrop (Mobile Drawer Overlay) -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-stone-900/50 backdrop-blur-xs z-40 hidden opacity-0 transition-opacity duration-300 md:hidden" aria-hidden="true"></div>
 
-  <!-- Sidebar Backdrop (Mobile Drawer Overlay) -->
-  <div id="sidebarBackdrop" class="fixed inset-0 bg-stone-900/50 backdrop-blur-xs z-40 hidden opacity-0 transition-opacity duration-300 md:hidden" aria-hidden="true"></div>
+    <!-- Main Content Area -->
+    <main id="mainContent" class="ml-0 md:ml-64 min-h-screen w-full md:w-[calc(100%-16rem)] max-w-full overflow-x-hidden min-w-0 transition-all duration-300">
+      <AdminTopbar />
+      <section class="pt-20 md:pt-24 px-3 sm:px-6 lg:px-8 pb-12 w-full max-w-full min-w-0">
+        <slot />
+      </section>
+    </main>
 
-  <!-- Main Content Area -->
-  <main id="mainContent" class="ml-0 md:ml-64 min-h-screen w-full md:w-[calc(100%-16rem)] max-w-full overflow-x-hidden min-w-0 transition-all duration-300">
-    <AdminTopbar />
-    <section class="pt-20 md:pt-24 px-3 sm:px-6 lg:px-8 pb-12 w-full max-w-full min-w-0">
-      <slot />
-    </section>
-  </main>
-
-  <!-- Portal for modals (outside main to avoid transform context issues) -->
-  <slot name="modals" />
+    <!-- Portal for modals (outside main to avoid transform context issues) -->
+    <slot name="modals" />
+  </ProtectedSession>
 
   <!-- Sidebar Drawer Toggle Script -->
   <script>

@@ -77,6 +77,7 @@
 
 <script>
   import { getBooks, formatAuthors } from '../lib/api';
+  import { getToken } from '../lib/session';
 
   const toggleBtn = document.getElementById('mobile-menu-toggle');
   const mobileMenu = document.getElementById('mobile-menu');
@@ -164,8 +165,7 @@
   const navCartBtn = document.getElementById('nav-cart-btn');
   if (navCartBtn) {
     navCartBtn.addEventListener('click', () => {
-      const user = localStorage.getItem('dp_user') || localStorage.getItem('dp_token');
-      if (user) {
+      if (getToken()) {
         window.location.href = '/customer-cart';
       } else {
         window.location.href = '/customer-login';

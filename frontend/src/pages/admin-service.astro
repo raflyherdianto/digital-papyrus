@@ -499,10 +499,11 @@ import AdminLayout from '../layouts/AdminLayout.astro';
   </div>
 
   <script>
-    import { getServices, getService, createService, updateService, deleteService, formatRupiah, parseFeatures, isAuthenticated, getCoreServices, createCoreService, updateCoreService, deleteCoreService } from '../lib/api';
+    import { getServices, getService, createService, updateService, deleteService, formatRupiah, parseFeatures, getCoreServices, createCoreService, updateCoreService, deleteCoreService } from '../lib/api';
     import type { Service, CoreService } from '../lib/api';
+    import { isSessionTerminated, requireSession } from '../lib/session';
 
-    if (!isAuthenticated()) { window.location.href = '/admin-login'; }
+    if (requireSession('admin')) {
 
     let allServices: Service[] = [];
     let currentPage = 1;
@@ -524,7 +525,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
     const statusFilter = document.getElementById('statusFilter') as HTMLSelectElement;
 
     
-    document.querySelectorAll('#viewServiceModal, #addServiceModal, #editServiceModal, #deleteModal, #toast, #addCoreModal, #editCoreModal, #deleteCoreModal').forEach(el => document.body.appendChild(el));
+    document.querySelectorAll('#viewServiceModal, #addServiceModal, #editServiceModal, #deleteModal, #toast, #addCoreModal, #editCoreModal, #deleteCoreModal').forEach(el => document.querySelector('[data-protected-session="admin"]')?.appendChild(el));
 
 
     // ─── Icon Picker ──────────────────────────────────
@@ -789,7 +790,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
           sort_order: parseInt(fd.get('sort_order') as string)||0, is_active: fd.get('is_active')!=='false',
         } as any);
         closeModal('addServiceModal'); showToast('Service created successfully!'); await loadServices();
-      } catch(e:any) { alert.classList.remove('hidden'); alert.innerHTML=`<p class="font-bold">${e.message||'Failed to create service'}</p>`;
+      } catch(e:any) { if (isSessionTerminated(e)) return; alert.classList.remove('hidden'); alert.innerHTML=`<p class="font-bold">${e.message||'Failed to create service'}</p>`;
       } finally { btn.disabled=false; btn.textContent='Save Service'; }
     });
 
@@ -816,7 +817,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
           sort_order: parseInt(fd.get('sort_order') as string)||0, is_active: fd.get('is_active')!=='false',
         });
         closeModal('editServiceModal'); showToast('Service updated successfully!'); await loadServices();
-      } catch(e:any) { alert.classList.remove('hidden'); alert.innerHTML=`<p class="font-bold">${e.message||'Failed to update service'}</p>`;
+      } catch(e:any) { if (isSessionTerminated(e)) return; alert.classList.remove('hidden'); alert.innerHTML=`<p class="font-bold">${e.message||'Failed to update service'}</p>`;
       } finally { btn.disabled=false; btn.textContent='Save Changes'; }
     });
 
@@ -827,7 +828,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
       try {
         await deleteService(deleteTargetId);
         closeModal('deleteModal'); showToast('Service deleted successfully!'); await loadServices();
-      } catch(e:any) { showToast(e.message||'Failed to delete service','error');
+      } catch(e:any) { if (isSessionTerminated(e)) return; showToast(e.message||'Failed to delete service','error');
       } finally { btn.disabled=false; btn.textContent='Delete'; }
     });
 
@@ -840,6 +841,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         allCoreServices.sort((a,b) => a.sort_order - b.sort_order);
         renderCoreTable();
       } catch(e) {
+        if (isSessionTerminated(e)) return;
         coreTbody.innerHTML = '<tr><td colspan="4" class="py-16 text-center text-red-500">Failed to load core services.</td></tr>';
       }
     }
@@ -922,7 +924,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
           sort_order: parseInt(fd.get('sort_order') as string)||0, is_active: fd.get('is_active')!=='false'
         });
         closeModal('addCoreModal'); showToast('Service created!'); await loadCoreServices();
-      } catch(e) { alert(e); }
+      } catch(e) { if (isSessionTerminated(e)) return; alert(e); }
     });
 
     document.getElementById('updateCoreBtn')?.addEventListener('click', async () => {
@@ -937,14 +939,14 @@ import AdminLayout from '../layouts/AdminLayout.astro';
           sort_order: parseInt(fd.get('sort_order') as string)||0, is_active: fd.get('is_active')!=='false'
         });
         closeModal('editCoreModal'); showToast('Service updated!'); await loadCoreServices();
-      } catch(e) { alert(e); }
+      } catch(e) { if (isSessionTerminated(e)) return; alert(e); }
     });
 
     document.getElementById('confirmDeleteCoreBtn')?.addEventListener('click', async () => {
       try {
         await deleteCoreService(deleteCoreTargetId);
         closeModal('deleteCoreModal'); showToast('Service deleted!'); await loadCoreServices();
-      } catch(e) { alert(e); }
+      } catch(e) { if (isSessionTerminated(e)) return; alert(e); }
     });
 
     async function loadServices() {
@@ -953,6 +955,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         allServices = await getServices(false);
         renderTable();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         tableBody.innerHTML = `<tr><td colspan="6" class="py-16 text-center"><div class="flex flex-col items-center gap-3"><span class="material-symbols-outlined text-4xl text-red-300">error</span><p class="text-stone-500 text-sm">${err.message||'Failed to load services'}</p><button class="retryBtn text-primary font-bold text-sm mt-2 hover:underline">Retry</button></div></td></tr>`;
         tableBody.querySelector('.retryBtn')?.addEventListener('click', loadServices);
       }
@@ -965,5 +968,6 @@ import AdminLayout from '../layouts/AdminLayout.astro';
 
     loadCoreServices();
     loadServices();
+    }
   </script>
 </AdminLayout>

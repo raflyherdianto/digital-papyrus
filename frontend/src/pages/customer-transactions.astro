@@ -289,7 +289,10 @@ import CustomerLayout from '../layouts/CustomerLayout.astro';
   </div>
 
   <script>
-    import { getCustomerOrders, getCustomerOrder, cancelCustomerOrder, checkCustomerOrderPayment, confirmCustomerOrderPayment, formatRupiah, isAuthenticated, removeToken, settingsApi } from '../lib/api';
+    import { getCustomerOrders, getCustomerOrder, cancelCustomerOrder, checkCustomerOrderPayment, confirmCustomerOrderPayment, formatRupiah, settingsApi } from '../lib/api';
+    import { isSessionTerminated, requireSession } from '../lib/session';
+
+    if (requireSession('customer')) {
 
     let globalSettings: any = null;
     let viewOrderPaymentInterval: any;
@@ -297,12 +300,7 @@ import CustomerLayout from '../layouts/CustomerLayout.astro';
 
     settingsApi.get().then(res => {
       if (res && res.data) globalSettings = res.data;
-    }).catch(err => console.warn("Failed to load settings:", err));
-
-    // Auth guard
-    if (!isAuthenticated()) {
-      window.location.href = '/customer-login';
-    }
+    }).catch(err => { if (!isSessionTerminated(err)) console.warn("Failed to load settings:", err); });
 
     let currentPage = 1;
     let currentData: any[] = [];
@@ -365,7 +363,7 @@ import CustomerLayout from '../layouts/CustomerLayout.astro';
           const stLower = order.status.toLowerCase();
           if ((stLower === 'pending' || stLower === 'waiting_confirmation') && isExpired) {
             order.status = 'cancelled';
-            cancelCustomerOrder(order.id).catch(err => console.error("Failed auto-cancel order:", err));
+            cancelCustomerOrder(order.id).catch(err => { if (!isSessionTerminated(err)) console.error("Failed auto-cancel order:", err); });
           }
 
           let itemsLabel = 'Order';
@@ -419,12 +417,7 @@ import CustomerLayout from '../layouts/CustomerLayout.astro';
         currentPage = meta.page;
 
       } catch (err: any) {
-        if (err?.status === 401) {
-          removeToken();
-          localStorage.removeItem('dp_user');
-          window.location.href = '/customer-login';
-          return;
-        }
+        if (isSessionTerminated(err)) return;
         tbody.innerHTML = `<tr><td colspan="7" class="py-16 text-center text-red-400">Failed to load transactions</td></tr>`;
       }
     }
@@ -524,6 +517,7 @@ Berikut saya lampirkan bukti transfernya. Terima kasih!`;
         document.getElementById('viewOrderStatus')!.innerHTML = getStatusHTML('waiting_confirmation');
         loadTransactions(currentPage);
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         statusMsg.textContent = "Gagal konfirmasi pembayaran: " + (err.message || "Terjadi kesalahan");
         statusMsg.className = "text-center text-xs md:text-sm font-bold text-red-500 block mt-2.5 bg-red-50 py-2 px-3 rounded-xl border border-red-200";
         confirmBtn.innerHTML = originalText;
@@ -544,7 +538,7 @@ Berikut saya lampirkan bukti transfernya. Terima kasih!`;
         const stLower = order.status.toLowerCase();
         if ((stLower === 'pending' || stLower === 'waiting_confirmation') && isExpired) {
           order.status = 'cancelled';
-          cancelCustomerOrder(order.id).catch(err => console.error("Failed auto-cancel order in modal:", err));
+          cancelCustomerOrder(order.id).catch(err => { if (!isSessionTerminated(err)) console.error("Failed auto-cancel order in modal:", err); });
         }
 
         document.getElementById('viewOrderInvoice')!.textContent = order.invoice;
@@ -689,7 +683,7 @@ Berikut saya lampirkan bukti transfernya. Terima kasih!`;
               clearInterval(viewOrderPaymentInterval);
               paymentStatusMsg.textContent = "Batas waktu transfer 24 jam telah habis. Pesanan dibatalkan otomatis.";
               paymentStatusMsg.className = "text-center text-xs font-bold text-red-500 block mt-2";
-              cancelCustomerOrder(order.id).catch(err => console.error("Failed auto-cancel order:", err));
+              cancelCustomerOrder(order.id).catch(err => { if (!isSessionTerminated(err)) console.error("Failed auto-cancel order:", err); });
             } else {
               const hours = Math.floor(diff / 3600);
               const minutes = Math.floor((diff % 3600) / 60);
@@ -716,7 +710,7 @@ Berikut saya lampirkan bukti transfernya. Terima kasih!`;
               if (confirmPaymentBtn) confirmPaymentBtn.disabled = true;
               paymentStatusMsg.textContent = "Batas waktu transfer 24 jam telah habis. Pesanan dibatalkan otomatis.";
               paymentStatusMsg.className = "text-center text-xs font-bold text-red-500 block mt-2";
-              cancelCustomerOrder(order.id).catch(err => console.error("Failed auto-cancel order:", err));
+              cancelCustomerOrder(order.id).catch(err => { if (!isSessionTerminated(err)) console.error("Failed auto-cancel order:", err); });
             } else {
               const hours = Math.floor(diff / 3600);
               const minutes = Math.floor((diff % 3600) / 60);
@@ -747,6 +741,7 @@ Berikut saya lampirkan bukti transfernya. Terima kasih!`;
                   closeModal('viewOrderModal');
                   loadTransactions(currentPage);
                 } catch (err) {
+                  if (isSessionTerminated(err)) return;
                   console.error("Failed to cancel order:", err);
                   alert("Failed to cancel order. Please try again.");
                 } finally {
@@ -762,6 +757,7 @@ Berikut saya lampirkan bukti transfernya. Terima kasih!`;
 
         openModal('viewOrderModal');
       } catch (err) {
+        if (isSessionTerminated(err)) return;
         console.error("Error loading order detail:", err);
       }
     }
@@ -786,5 +782,6 @@ Berikut saya lampirkan bukti transfernya. Terima kasih!`;
       alert('Fitur update catatan pesanan sedang dalam pengembangan. Menutup modal.');
       closeModal('editOrderModal');
     });
+    }
   </script>
 </CustomerLayout>

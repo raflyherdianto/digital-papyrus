@@ -189,11 +189,13 @@ import AuthLayout from '../layouts/AuthLayout.astro';
 </style>
 
 <script>
-  import { register, setToken, isAuthenticated, sendOTP, verifyOTP } from '../lib/api';
+  import { register, sendOTP, verifyOTP } from '../lib/api';
+  import { getUser } from '../lib/session';
 
-  // Redirect if already logged in
-  if (isAuthenticated()) {
-    window.location.href = '/customer-dashboard';
+  const signedIn = getUser<{ role?: string }>();
+  if (signedIn) {
+    const admin = signedIn.role === 'admin' || signedIn.role === 'superadmin';
+    window.location.replace(admin ? '/admin-dashboard' : '/customer-dashboard');
   }
 
   const form = document.getElementById('register-form') as HTMLFormElement;

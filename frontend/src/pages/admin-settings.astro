@@ -197,6 +197,9 @@ import AdminLayout from '../layouts/AdminLayout.astro';
 
 <script>
   import { API_BASE_URL as API_URL, settingsApi } from '../lib/api';
+  import { isSessionTerminated, requireSession } from '../lib/session';
+
+  if (requireSession('admin')) {
 
   interface DropdownOption {
     code: string;
@@ -539,6 +542,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
           }
         }
       } catch (error: any) {
+        if (isSessionTerminated(error)) return;
         console.error('Failed to load settings:', error);
         showAlert('Failed to load settings: ' + (error.message || 'Unknown error'), true);
       }
@@ -572,6 +576,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         await settingsApi.update(payload);
         showAlert('Settings saved successfully!');
       } catch (error: any) {
+        if (isSessionTerminated(error)) return;
         console.error('Failed to save settings:', error);
         showAlert('Failed to save settings: ' + (error.message || 'Unknown error'), true);
       } finally {
@@ -580,4 +585,5 @@ import AdminLayout from '../layouts/AdminLayout.astro';
       }
     });
   });
+  }
 </script>

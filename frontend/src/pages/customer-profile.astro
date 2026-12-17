@@ -320,12 +320,10 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
 </CustomerLayout>
 
 <script>
-  import { API_BASE_URL as API_URL, getCurrentUser, updateProfile, isAuthenticated } from "../lib/api";
+  import { API_BASE_URL as API_URL, getCurrentUser, updateProfile } from "../lib/api";
+  import { isSessionTerminated, requireSession, captureSession, updateSessionUser } from '../lib/session';
 
-  // Auth Guard
-  if (!isAuthenticated()) {
-    window.location.href = "/customer-login";
-  }
+  if (requireSession('customer')) {
 
   const form = document.getElementById("profile-form") as HTMLFormElement;
   const nameInput = document.getElementById("name-input") as HTMLInputElement;
@@ -656,10 +654,12 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
   // Load profile data
   async function loadProfile() {
     try {
+      const snapshot = captureSession();
+      if (!snapshot) return;
       const user = await getCurrentUser();
 
       // Update local storage user data for other dashboard widgets
-      localStorage.setItem("dp_user", JSON.stringify(user));
+      if (!updateSessionUser(snapshot, user)) return;
 
       nameInput.value = user.name || "";
       emailInput.value = user.email || "";
@@ -721,6 +721,7 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
 
       updateVerificationBadge(user);
     } catch (err: any) {
+      if (isSessionTerminated(err)) return;
       showStatus("Failed to load profile settings.", "error");
     }
   }
@@ -785,10 +786,12 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
         };
 
         const wasVerifiedBefore = isCurrentlyVerified;
+        const snapshot = captureSession();
+        if (!snapshot) return;
         const updatedUser = await updateProfile(payload);
 
         // Update local storage
-        localStorage.setItem("dp_user", JSON.stringify(updatedUser));
+        if (!updateSessionUser(snapshot, updatedUser)) return;
 
         // Update sidebar name if possible
         const sidebarName = document.getElementById("sidebarUserName");
@@ -806,6 +809,7 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
           showStatus("Profile updated successfully!", "success");
         }
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showStatus(err.message || "Failed to update profile.", "error");
         setSaving(false);
       }
@@ -813,4 +817,5 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
   }
 
   loadProfile();
+  }
 </script>

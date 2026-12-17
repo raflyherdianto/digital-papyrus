@@ -66,16 +66,13 @@ const navItems = [
 </aside>
 
 <script>
-  const userStr = localStorage.getItem('dp_user');
-  if (userStr) {
-    try {
-      const user = JSON.parse(userStr);
-      const nameEl = document.getElementById('sidebarUserName');
-      const roleEl = document.getElementById('sidebarUserRole');
-      if (nameEl) nameEl.textContent = user.name || 'Customer User';
-      if (roleEl) roleEl.textContent = 'Customer';
-    } catch (e) {
-      console.error('Failed to parse user data from localStorage', e);
-    }
+  import { getUser } from '../lib/session';
+
+  const user = getUser<{ name?: string; role?: string }>();
+  if (user) {
+    const nameEl = document.getElementById('sidebarUserName');
+    const roleEl = document.getElementById('sidebarUserRole');
+    if (nameEl) nameEl.textContent = user.name || 'Customer User';
+    if (roleEl) roleEl.textContent = 'Customer';
   }
 </script>

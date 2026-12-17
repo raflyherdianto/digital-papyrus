@@ -41,22 +41,14 @@
 </header>
 
 <script>
-  import { removeToken } from '../lib/api';
+  import { clearSession, getUser, redirectToLogin } from '../lib/session';
 
-  // Display user name
-  const userData = localStorage.getItem('dp_user');
-  if (userData) {
-    try {
-      const user = JSON.parse(userData);
-      const nameEl = document.getElementById('topbarUserName');
-      if (nameEl) nameEl.textContent = user.name || 'Admin';
-    } catch {}
-  }
+  const user = getUser<{ name?: string }>();
+  const nameEl = document.getElementById('topbarUserName');
+  if (nameEl && user) nameEl.textContent = user.name || 'Admin';
 
-  // Logout handler
   document.getElementById('logoutBtn')?.addEventListener('click', () => {
-    removeToken();
-    localStorage.removeItem('dp_user');
-    window.location.href = '/admin-login';
+    clearSession();
+    redirectToLogin('admin');
   });
 </script>

@@ -109,27 +109,13 @@ import AuthLayout from '../layouts/AuthLayout.astro';
 </AuthLayout>
 
 <script>
-  import { login, setToken, isAuthenticated, removeToken } from '../lib/api';
+  import { login } from '../lib/api';
+  import { getUser, setSession } from '../lib/session';
 
-  // Redirect if already logged in as superadmin
-  if (isAuthenticated()) {
-    const userData = localStorage.getItem('dp_user');
-    let isSuperAdmin = false;
-    if (userData) {
-      try {
-        const user = JSON.parse(userData);
-        if (user.role === 'superadmin') {
-          isSuperAdmin = true;
-        }
-      } catch (e) {}
-    }
-    
-    if (isSuperAdmin) {
-      window.location.href = '/admin-dashboard';
-    } else {
-      removeToken();
-      localStorage.removeItem('dp_user');
-    }
+  // Preserve a valid session; only an existing admin session skips this form.
+  const signedIn = getUser<{ role?: string }>();
+  if (signedIn?.role === 'admin' || signedIn?.role === 'superadmin') {
+    window.location.replace('/admin-dashboard');
   }
 
   // Toggle password visibility
@@ -308,9 +294,7 @@ import AuthLayout from '../layouts/AuthLayout.astro';
           return;
         }
 
-        setToken(result.token);
-        // Store user info for dashboard
-        localStorage.setItem('dp_user', JSON.stringify(result.user));
+        setSession(result.token, result.user);
         window.location.href = '/admin-dashboard';
       } catch (err: any) {
         const message = err?.message || 'Login failed. Please try again.';

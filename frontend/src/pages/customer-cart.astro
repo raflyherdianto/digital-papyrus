@@ -467,13 +467,11 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
 </CustomerLayout>
 
 <script>
-  import { API_BASE_URL, getCurrentUser, createOrder, getBooks, getServices, formatRupiah, formatAuthors, isAuthenticated, parseFeatures, checkCustomerOrderPayment, confirmCustomerOrderPayment, cancelCustomerOrder, settingsApi, shippingApi } from "../lib/api";
+  import { API_BASE_URL, getCurrentUser, createOrder, getBooks, getServices, formatRupiah, formatAuthors, parseFeatures, checkCustomerOrderPayment, confirmCustomerOrderPayment, cancelCustomerOrder, settingsApi, shippingApi } from "../lib/api";
   import QRCode from "qrcode";
+  import { isSessionTerminated, requireSession } from '../lib/session';
 
-  // Auth Guard
-  if (!isAuthenticated()) {
-    window.location.href = "/customer-login";
-  }
+  if (requireSession('customer')) {
 
   const loadingEl = document.getElementById("cart-loading")!;
   const emptyEl = document.getElementById("empty-cart-state")!;
@@ -865,12 +863,14 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
           globalSettings = setRes.data;
         }
       } catch (err) {
+        if (isSessionTerminated(err)) return;
         console.error("Failed to load settings:", err);
       }
 
       loadingEl.classList.add("hidden");
       await renderCart();
     } catch (err) {
+      if (isSessionTerminated(err)) return;
       console.error("Failed to load page details:", err);
       loadingEl.classList.add("hidden");
       emptyEl.classList.remove("hidden");
@@ -920,7 +920,8 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
       }).join('');
 
       attachQuickAddListeners();
-    } catch {
+    } catch (sessionError) {
+      if (isSessionTerminated(sessionError)) return;
       containerBooks.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-red-500">Failed to load books.</div>`;
     }
   }
@@ -965,7 +966,8 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
       }).join('');
 
       attachQuickAddListeners();
-    } catch {
+    } catch (sessionError) {
+      if (isSessionTerminated(sessionError)) return;
       containerServices.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-red-500">Failed to load service packages.</div>`;
     }
   }
@@ -1149,6 +1151,7 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
             cachedDest = destCode;
           }
         } catch (err) {
+          if (isSessionTerminated(err)) return;
           console.error("Failed to calculate shipping cost:", err);
         }
       }
@@ -1410,6 +1413,7 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
         startQrisTimer();
         
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         alert(err.message || "Gagal melakukan checkout.");
         checkoutBtn.disabled = false;
         checkoutBtn.textContent = "Place Order";
@@ -1473,6 +1477,7 @@ Berikut saya lampirkan bukti transaksi/transfer pembayarannya untuk diverifikasi
           try {
             await cancelCustomerOrder(currentOrderId);
           } catch (e) {
+            if (isSessionTerminated(e)) return;
             console.error("Gagal membatalkan pesanan:", e);
           }
         }
@@ -1504,6 +1509,7 @@ Berikut saya lampirkan bukti transaksi/transfer pembayarannya untuk diverifikasi
           window.location.href = "/customer-transactions";
         }, 1500);
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         paymentStatusMsg.textContent = "Gagal konfirmasi pembayaran: " + (err.message || "Terjadi kesalahan");
         paymentStatusMsg.className = "text-center text-xs md:text-sm font-bold text-red-500 block mt-3 bg-red-50 py-2 px-3 rounded-xl border border-red-200";
         confirmPaymentBtn.innerHTML = originalText;
@@ -1528,4 +1534,5 @@ Berikut saya lampirkan bukti transaksi/transfer pembayarannya untuk diverifikasi
   }
 
   initPage();
+  }
 </script>

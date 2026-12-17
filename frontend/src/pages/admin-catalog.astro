@@ -484,13 +484,11 @@ import AdminLayout from '../layouts/AdminLayout.astro';
   </div>
 
   <script>
-    import { API_BASE_URL, getBooks, getBook, createBook, updateBook, deleteBook, formatRupiah, isAuthenticated, getCategories, uploadImage, validateBook, parseAuthors, formatAuthors } from '../lib/api';
+    import { API_BASE_URL, getBooks, getBook, createBook, updateBook, deleteBook, formatRupiah, getCategories, uploadImage, validateBook, parseAuthors, formatAuthors } from '../lib/api';
     import type { Book, BookFilter } from '../lib/api';
+    import { isSessionTerminated, requireSession } from '../lib/session';
 
-    // ─── Auth guard ──────────────────────────────────────────────
-    if (!isAuthenticated()) {
-      window.location.href = '/admin-login';
-    }
+    if (requireSession('admin')) {
 
     // ─── State ───────────────────────────────────────────────────
     let currentPage = 1;
@@ -508,7 +506,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
 
     // ─── Teleport modals ─────────────────────────────────────────
     document.querySelectorAll('#addBookModal, #editBookModal, #viewBookModal, #deleteModal, #approveSuccessModal, #rejectSuccessModal, #toast').forEach(el => {
-      document.body.appendChild(el);
+      document.querySelector('[data-protected-session="admin"]')?.appendChild(el);
     });
 
     // Bind validation approve/reject actions
@@ -526,6 +524,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
           openModal('approveSuccessModal');
           loadCatalog();
         } catch (err: any) {
+          if (isSessionTerminated(err)) return;
           showToast(err.message || 'Failed to approve book', 'error');
         } finally {
           approveBtn.disabled = false;
@@ -544,6 +543,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
           openModal('rejectSuccessModal');
           loadCatalog();
         } catch (err: any) {
+          if (isSessionTerminated(err)) return;
           showToast(err.message || 'Failed to reject book', 'error');
         } finally {
           approveBtn.disabled = false;
@@ -860,6 +860,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         const { books, meta } = await getBooks(currentFilter);
         renderTable(books, Number(meta.total), meta.page, meta.total_pages);
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         tableBody.innerHTML = `<tr><td colspan="7" class="py-16 text-center"><div class="flex flex-col items-center gap-3"><span class="material-symbols-outlined text-4xl text-red-300">error</span><p class="text-stone-500 text-sm">${err.message || 'Failed to load catalog'}</p><button class="retryBtn text-primary font-bold text-sm mt-2 hover:underline">Retry</button></div></td></tr>`;
         tableBody.querySelector('.retryBtn')?.addEventListener('click', loadCatalog);
       }
@@ -938,7 +939,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
             }
 
             openModal('viewBookModal');
-          } catch { showToast('Failed to load book details', 'error'); }
+          } catch (sessionError) { if (isSessionTerminated(sessionError)) return; showToast('Failed to load book details', 'error'); }
         });
       });
 
@@ -975,7 +976,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
             (form.querySelector('[name="weight"]') as HTMLInputElement).value = (book.weight === "null" || !book.weight) ? '' : book.weight;
             (form.querySelector('[name="description"]') as HTMLTextAreaElement).value = book.description || '';
             openModal('editBookModal');
-          } catch { showToast('Failed to load book for editing', 'error'); }
+          } catch (sessionError) { if (isSessionTerminated(sessionError)) return; showToast('Failed to load book for editing', 'error'); }
         });
       });
 
@@ -1027,6 +1028,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
           const uploadRes = await uploadImage(fileInput.files[0]);
           imageUrl = uploadRes.url;
         } catch(err: any) {
+          if (isSessionTerminated(err)) return;
           showModalError(alertBox, err, 'Failed to upload image');
           btn.disabled = false;
           btn.textContent = 'Save Book';
@@ -1088,6 +1090,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         showToast('Book created successfully!');
         loadCatalog();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showModalError(alertBox, err, 'Failed to create book');
       } finally {
         btn.disabled = false;
@@ -1113,6 +1116,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
           const uploadRes = await uploadImage(fileInput.files[0]);
           imageUrl = uploadRes.url;
         } catch(err: any) {
+          if (isSessionTerminated(err)) return;
           showModalError(alertBox, err, 'Failed to upload image');
           btn.disabled = false;
           btn.textContent = 'Save Changes';
@@ -1173,6 +1177,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         showToast('Book updated successfully!');
         loadCatalog();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showModalError(alertBox, err, 'Failed to update book');
       } finally {
         btn.disabled = false;
@@ -1192,6 +1197,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         showToast('Book deleted successfully!');
         loadCatalog();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showToast(err.message || 'Failed to delete book', 'error');
       } finally {
         btn.disabled = false;
@@ -1237,12 +1243,14 @@ import AdminLayout from '../layouts/AdminLayout.astro';
           asSelect.innerHTML = firstOpt + options;
         });
       } catch (err) {
+        if (isSessionTerminated(err)) return;
         console.error('Failed to load categories', err);
       }
       loadCatalog();
     }
     
     init();
+    }
   </script>
 </AdminLayout>
 

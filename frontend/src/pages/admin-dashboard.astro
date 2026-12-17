@@ -95,22 +95,17 @@ import AdminLayout from '../layouts/AdminLayout.astro';
   </div>
 
   <script>
-    import { getBooks, getServices, formatRupiah, formatAuthors, isAuthenticated, removeToken } from '../lib/api';
+    import { getBooks, getServices, formatRupiah, formatAuthors } from '../lib/api';
+    import { isSessionTerminated, requireSession, getUser } from '../lib/session';
 
-    // Auth guard
-    if (!isAuthenticated()) {
-      window.location.href = '/admin-login';
-    }
+    if (requireSession('admin')) {
 
     // Greeting with user name
-    const userData = localStorage.getItem('dp_user');
-    if (userData) {
-      try {
-        const user = JSON.parse(userData);
-        const hour = new Date().getHours();
-        const greeting = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
-        document.getElementById('greetingText')!.textContent = `Good ${greeting}, ${user.name.split(' ')[0]}.`;
-      } catch {}
+    const user = getUser<{ name?: string; email?: string }>();
+    if (user) {
+      const hour = new Date().getHours();
+      const greeting = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
+      document.getElementById('greetingText')!.textContent = `Good ${greeting}, ${(user.name || 'there').split(' ')[0]}.`;
     }
 
     // Status helper
@@ -130,22 +125,22 @@ import AdminLayout from '../layouts/AdminLayout.astro';
       try {
         const allBooks = await getBooks({ per_page: 1 });
         document.getElementById('statTotalBooks')!.textContent = (Number(allBooks.meta?.total) || 0).toLocaleString();
-      } catch { document.getElementById('statTotalBooks')!.textContent = '0'; }
+      } catch (sessionError) { if (isSessionTerminated(sessionError)) return; document.getElementById('statTotalBooks')!.textContent = '0'; }
 
       try {
         const publishedBooks = await getBooks({ per_page: 1, status: 'published' });
         document.getElementById('statPublished')!.textContent = (Number(publishedBooks.meta?.total) || 0).toLocaleString();
-      } catch { document.getElementById('statPublished')!.textContent = '0'; }
+      } catch (sessionError) { if (isSessionTerminated(sessionError)) return; document.getElementById('statPublished')!.textContent = '0'; }
 
       try {
         const draftBooks = await getBooks({ per_page: 1, status: 'draft' });
         document.getElementById('statDrafts')!.textContent = (Number(draftBooks.meta?.total) || 0).toLocaleString();
-      } catch { document.getElementById('statDrafts')!.textContent = '0'; }
+      } catch (sessionError) { if (isSessionTerminated(sessionError)) return; document.getElementById('statDrafts')!.textContent = '0'; }
 
       try {
         const services = await getServices();
         document.getElementById('statServices')!.textContent = String(Array.isArray(services) ? services.length : 0);
-      } catch { document.getElementById('statServices')!.textContent = '0'; }
+      } catch (sessionError) { if (isSessionTerminated(sessionError)) return; document.getElementById('statServices')!.textContent = '0'; }
 
       // --- Recent Activity Table ---
       try {
@@ -188,15 +183,12 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         document.getElementById('dashPagInfo')!.innerHTML = `<p class="text-xs text-stone-400 font-medium">Showing ${books.length} of ${Number(meta.total).toLocaleString()} publications</p>`;
 
       } catch (err: any) {
-        if (err?.status === 401) {
-          removeToken();
-          window.location.href = '/admin-login';
-          return;
-        }
+        if (isSessionTerminated(err)) return;
         document.getElementById('recentBooksBody')!.innerHTML = `<tr><td colspan="5" class="py-12 text-center text-red-400">Failed to load recent activity</td></tr>`;
       }
     }
 
     loadDashboard();
+    }
   </script>
 </AdminLayout>

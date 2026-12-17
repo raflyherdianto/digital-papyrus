@@ -455,12 +455,11 @@ import AdminLayout from '../layouts/AdminLayout.astro';
   </div>
 
   <script>
-    import { createAdminOrder, deleteOrder, getBooks, getOrder, getOrders, getServices, getUsers, isAuthenticated, confirmAdminOrderPayment, updateOrderStatus, settingsApi, getProvinces, getRegencies, getDistricts, getVillages, type RegionOption } from '../lib/api';
+    import { createAdminOrder, deleteOrder, getBooks, getOrder, getOrders, getServices, getUsers, confirmAdminOrderPayment, updateOrderStatus, settingsApi, getProvinces, getRegencies, getDistricts, getVillages, type RegionOption } from '../lib/api';
     import type { Book, Order as ApiOrder, Service, User } from '../lib/api';
+    import { isSessionTerminated, requireSession } from '../lib/session';
 
-    if (!isAuthenticated()) {
-      window.location.href = '/admin-login';
-    }
+    if (requireSession('admin')) {
 
     type Order = ApiOrder;
 
@@ -555,7 +554,8 @@ import AdminLayout from '../layouts/AdminLayout.astro';
           try {
             allOptions = await fetchFn();
             renderOptions(allOptions);
-          } catch {
+          } catch (sessionError) {
+            if (isSessionTerminated(sessionError)) return;
             listEl.innerHTML = '<div class="px-4 py-3 text-red-500 text-xs text-center">Failed to load options</div>';
           }
         } else {
@@ -760,7 +760,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
     const modalIds = ['addOrderModal', 'viewOrderModal', 'deleteModal', 'editOrderModal'];
 
     document.querySelectorAll('#addOrderModal, #viewOrderModal, #deleteModal, #toast').forEach((el) => {
-      document.body.appendChild(el);
+      document.querySelector('[data-protected-session="admin"]')?.appendChild(el);
     });
 
     document.querySelectorAll('.closeModalBtn').forEach((button) => {
@@ -1065,7 +1065,8 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         const users = await getUsers();
         customers = users.filter((user) => user.role === 'customer' && user.is_active);
         populateCustomerSelect();
-      } catch {
+      } catch (sessionError) {
+        if (isSessionTerminated(sessionError)) return;
         customers = [];
         populateCustomerSelect();
       }
@@ -1080,7 +1081,8 @@ import AdminLayout from '../layouts/AdminLayout.astro';
 
         orderBooks = booksResult.books;
         orderServices = servicesResult.filter((service) => service.is_active);
-      } catch {
+      } catch (sessionError) {
+        if (isSessionTerminated(sessionError)) return;
         orderBooks = [];
         orderServices = [];
       }
@@ -1101,6 +1103,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         currentPage = 1;
         renderTable();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         tableBody.innerHTML = `<tr><td colspan="7" class="py-16 text-center"><div class="flex flex-col items-center gap-3"><span class="material-symbols-outlined text-4xl text-red-300">error</span><p class="text-stone-500 text-sm">${err.message || 'Failed to load orders'}</p><button class="retryBtn text-primary font-bold text-sm mt-2 hover:underline">Retry</button></div></td></tr>`;
         tableBody.querySelector('.retryBtn')?.addEventListener('click', loadOrders);
       }
@@ -1187,6 +1190,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
           try {
             order = await getOrder(id);
           } catch (err: any) {
+            if (isSessionTerminated(err)) return;
             showToast(err.message || 'Failed to load order details', 'error');
             return;
           }
@@ -1495,6 +1499,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         const invParam = encodeURIComponent(createdOrder.invoice || createdOrder.id);
         window.location.href = `/invoice?inv=${invParam}`;
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showToast(err.message || 'Failed to create order', 'error');
         saveOrderBtn.disabled = false;
         saveOrderBtn.textContent = 'Save Order';
@@ -1511,6 +1516,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         showToast('Order deleted successfully');
         await loadOrders();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showToast(err.message || 'Failed to delete order', 'error');
       } finally {
         confirmDeleteBtn.disabled = false;
@@ -1559,6 +1565,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         }
         await loadOrders();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showToast(err.message || 'Gagal konfirmasi pembayaran', 'error');
         adminConfirmPaymentBtn.innerHTML = originalText;
         adminConfirmPaymentBtn.disabled = false;
@@ -1588,6 +1595,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         }
         await loadOrders();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showToast(err.message || 'Gagal memproses pesanan', 'error');
         adminProcessOrderBtn.innerHTML = originalText;
         adminProcessOrderBtn.disabled = false;
@@ -1615,6 +1623,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         document.getElementById('viewOrderUpdated')!.textContent = formatDateTimeWIB(new Date().toISOString());
         await loadOrders();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showToast(err.message || 'Gagal mengubah status pesanan', 'error');
       } finally {
         adminUpdateStatusBtn.innerHTML = originalHtml;
@@ -1623,5 +1632,6 @@ import AdminLayout from '../layouts/AdminLayout.astro';
     });
 
     Promise.all([loadCustomers(), loadOrderItems(), loadOrders()]);
+    }
   </script>
 </AdminLayout>

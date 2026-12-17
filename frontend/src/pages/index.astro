@@ -441,9 +441,9 @@ import ServiceCard from "../components/ServiceCard.astro";
     parseFeatures,
     slugifyCategory,
     getCoreServices,
-    isAuthenticated,
   } from "../lib/api";
   import type { Service, CoreService } from "../lib/api";
+  import { getToken } from "../lib/session";
 
   // ─── Modal Logic ────────────────────────────────────
   const modalOverlay = document.getElementById("package-modal-overlay");
@@ -499,7 +499,7 @@ import ServiceCard from "../components/ServiceCard.astro";
   // ─── Order Button Logic ─────────────────────────────
   const pesanPaketBtn = document.getElementById("pesan-paket-btn");
   pesanPaketBtn?.addEventListener("click", () => {
-    if (!isAuthenticated()) {
+    if (!getToken()) {
       window.location.href = "/customer-login";
       return;
     }

@@ -265,12 +265,11 @@ import AdminLayout from '../layouts/AdminLayout.astro';
   </div>
 
   <script>
-    import { getUsers, createUser, updateUser, deleteUser, isAuthenticated, getProvinces, getRegencies, getDistricts, getVillages } from '../lib/api';
+    import { getUsers, createUser, updateUser, deleteUser, getProvinces, getRegencies, getDistricts, getVillages } from '../lib/api';
     import type { User, RegionOption } from '../lib/api';
+    import { isSessionTerminated, requireSession } from '../lib/session';
 
-    if (!isAuthenticated()) {
-      window.location.href = '/admin-login';
-    }
+    if (requireSession('admin')) {
 
     const tableBody = document.getElementById('userTableBody')!;
     const paginationInfo = document.getElementById('paginationInfo')!;
@@ -286,7 +285,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
     let deleteTargetId = '';
 
     document.querySelectorAll('#addUserModal, #editUserModal, #deleteModal, #toast').forEach(el => {
-      document.body.appendChild(el);
+      document.querySelector('[data-protected-session="admin"]')?.appendChild(el);
     });
 
     function formatDate(dateStr: string): string {
@@ -764,6 +763,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         allUsers = await getUsers();
         renderTable();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         tableBody.innerHTML = `<tr><td colspan="5" class="py-16 text-center"><div class="flex flex-col items-center gap-3"><span class="material-symbols-outlined text-4xl text-red-300">error</span><p class="text-stone-500 text-sm">${err.message || 'Failed to load users'}</p><button class="retryBtn text-primary font-bold text-sm mt-2 hover:underline">Retry</button></div></td></tr>`;
         tableBody.querySelector('.retryBtn')?.addEventListener('click', loadUsers);
       }
@@ -805,6 +805,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         showToast('User created successfully!');
         await loadUsers();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showToast(err.message || 'Failed to create user', 'error');
       } finally {
         btn.disabled = false;
@@ -851,6 +852,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         showToast('User updated successfully!');
         await loadUsers();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showToast(err.message || 'Failed to update user', 'error');
       } finally {
         btn.disabled = false;
@@ -869,6 +871,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         showToast('User deleted successfully!');
         await loadUsers();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showToast(err.message || 'Failed to delete user', 'error');
       } finally {
         btn.disabled = false;
@@ -893,5 +896,6 @@ import AdminLayout from '../layouts/AdminLayout.astro';
     });
 
     loadUsers();
+    }
   </script>
 </AdminLayout>

@@ -228,12 +228,10 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
 </CustomerLayout>
 
 <script>
-  import { getCustomerOrders, getCategories, createCustomerBook, updateCustomerBook, uploadDraft, getBooks, isAuthenticated } from "../lib/api";
+  import { getCustomerOrders, getCategories, createCustomerBook, updateCustomerBook, uploadDraft, getBooks } from "../lib/api";
+  import { isSessionTerminated, requireSession, getUser } from '../lib/session';
 
-  // Auth Guard
-  if (!isAuthenticated()) {
-    window.location.href = "/customer-login";
-  }
+  if (requireSession('customer')) {
 
   // DOM Elements
   const loadingEl = document.getElementById("orders-loading")!;
@@ -300,17 +298,8 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
   }
 
   // Pre-fill user information if available
-  const userStr = localStorage.getItem("dp_user");
-  if (userStr) {
-    try {
-      userObj = JSON.parse(userStr);
-      if (userObj && userObj.name && authorInput) {
-        authorInput.value = userObj.name;
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  }
+  userObj = getUser();
+  if (userObj?.name && authorInput) authorInput.value = userObj.name;
 
   // Load Invoices and Categories
   async function init() {
@@ -451,6 +440,7 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
 
       gridEl.classList.remove("hidden");
     } catch (err: any) {
+      if (isSessionTerminated(err)) return;
       console.error(err);
       loadingEl.innerHTML = `
         <span class="material-symbols-outlined text-4xl text-red-500">error</span>
@@ -790,6 +780,7 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
           const uploadRes = await uploadDraft(file, orderId);
           draftUrl = uploadRes.url;
         } catch (uploadErr: any) {
+          if (isSessionTerminated(uploadErr)) return;
           submitBtn.disabled = false;
           btnText.textContent = isRejected ? "Upload Ulang Draft" : "Submit Publish Request";
           btnIcon.textContent = "publish";
@@ -839,6 +830,7 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
         // Success
         successModal.classList.remove("hidden");
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         console.error(err);
         showStatus(err.message || "Gagal mengirim permintaan publikasi. Silakan coba lagi.", "error");
       } finally {
@@ -859,4 +851,5 @@ import CustomerLayout from "../layouts/CustomerLayout.astro";
 
   // Run
   init();
+  }
 </script>

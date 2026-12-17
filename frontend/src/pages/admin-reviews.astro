@@ -121,12 +121,11 @@ import AdminLayout from '../layouts/AdminLayout.astro';
   </div>
 
   <script>
-    import { getReviews, deleteReview, getUsers, getBooks, getServices, isAuthenticated } from '../lib/api';
+    import { getReviews, deleteReview, getUsers, getBooks, getServices } from '../lib/api';
     import type { Review, User, Book, Service } from '../lib/api';
+    import { isSessionTerminated, requireSession } from '../lib/session';
 
-    if (!isAuthenticated()) {
-      window.location.href = '/admin-login';
-    }
+    if (requireSession('admin')) {
 
     const tableBody = document.getElementById('reviewsTableBody')!;
     const paginationInfo = document.getElementById('paginationInfo')!;
@@ -147,7 +146,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
     let deleteTargetId = '';
 
     document.querySelectorAll('#viewReviewModal, #deleteModal, #toast').forEach(el => {
-      document.body.appendChild(el);
+      document.querySelector('[data-protected-session="admin"]')?.appendChild(el);
     });
 
     function formatDate(dateStr: string): string {
@@ -408,6 +407,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         allReviews = reviewsRes.reviews;
         renderTable();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         tableBody.innerHTML = `<tr><td colspan="4" class="py-16 text-center"><div class="flex flex-col items-center gap-3"><span class="material-symbols-outlined text-4xl text-red-300">error</span><p class="text-stone-500 text-sm">${err.message || 'Failed to load data'}</p><button class="retryBtn text-primary font-bold text-sm mt-2 hover:underline">Retry</button></div></td></tr>`;
         tableBody.querySelector('.retryBtn')?.addEventListener('click', loadAllData);
       }
@@ -426,6 +426,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
         showToast('Review deleted successfully!');
         await loadAllData();
       } catch (err: any) {
+        if (isSessionTerminated(err)) return;
         showToast(err.message || 'Failed to delete review', 'error');
       } finally {
         btn.disabled = false;
@@ -435,5 +436,6 @@ import AdminLayout from '../layouts/AdminLayout.astro';
 
     // Init
     loadAllData();
+    }
   </script>
 </AdminLayout>

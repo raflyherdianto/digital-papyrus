@@ -133,7 +133,8 @@ const pendingBookId = Astro.url.searchParams.get('add_to_cart');
 </BaseLayout>
 
 <script>
-  import { getBook, getBooks, formatRupiah, formatAuthors, formatAllAuthors, slugifyCategory, isAuthenticated } from '../lib/api';
+  import { getBook, getBooks, formatRupiah, formatAuthors, formatAllAuthors, slugifyCategory } from '../lib/api';
+  import { getToken } from '../lib/session';
 
   // Tab switching
   const tabIds = ['synopsis', 'details'];
@@ -290,9 +291,15 @@ const pendingBookId = Astro.url.searchParams.get('add_to_cart');
       const addToCartBtn = document.getElementById('addToCartBtn');
       if (addToCartBtn) {
         addToCartBtn.addEventListener('click', () => {
-          if (!isAuthenticated()) {
+          if (!getToken()) {
             // Save current page URL so user returns after login
-            sessionStorage.setItem('dp_redirect_after_login', window.location.href + '&add_to_cart=1');
+            const returnUrl = new URL(window.location.href);
+            returnUrl.searchParams.set('add_to_cart', '1');
+            try {
+              sessionStorage.setItem('dp_redirect_after_login', returnUrl.pathname + returnUrl.search + returnUrl.hash);
+            } catch {
+              // Login can still proceed if optional cart continuation is unavailable.
+            }
             window.location.href = '/customer-login';
             return;
           }
@@ -302,7 +309,7 @@ const pendingBookId = Astro.url.searchParams.get('add_to_cart');
 
       // Auto-add if returning from login with pending add_to_cart
       const urlP = new URLSearchParams(window.location.search);
-      if (urlP.get('add_to_cart') === '1' && isAuthenticated()) {
+      if (urlP.get('add_to_cart') === '1' && getToken()) {
         addBookToCart(book);
         // Clean up URL
         urlP.delete('add_to_cart');

@@ -332,12 +332,11 @@ import AdminLayout from '../layouts/AdminLayout.astro';
 </AdminLayout>
 
 <script>
-  import { getOrders, isAuthenticated } from '../lib/api';
+  import { getOrders } from '../lib/api';
   import type { Order } from '../lib/api';
+  import { isSessionTerminated, requireSession } from '../lib/session';
 
-  if (!isAuthenticated()) {
-    window.location.href = '/admin-login';
-  }
+  if (requireSession('admin')) {
 
   // State
   let rawOrders: Order[] = [];
@@ -434,6 +433,7 @@ import AdminLayout from '../layouts/AdminLayout.astro';
       rawOrders = orders;
       applyFilters();
     } catch (err: any) {
+      if (isSessionTerminated(err)) return;
       tableBody.innerHTML = `
         <tr>
           <td colspan="9" class="py-16 text-center">
@@ -834,4 +834,5 @@ import AdminLayout from '../layouts/AdminLayout.astro';
 
   // Init
   fetchOrders();
+  }
 </script>

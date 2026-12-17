@@ -3,6 +3,11 @@
  * Handles all HTTP communication with the Go/Gin REST API.
  */
 
+import {
+  captureSession, checkSessionSnapshot, getToken, invalidateSession, redirectToLogin,
+  SessionTerminatedError, type SessionSnapshot,
+} from './session.ts';
+
 export const API_BASE_URL = import.meta.env?.PUBLIC_API_URL?.trim().replace(/\/+$/, '') || 'https://api.digitalpapyruspublishing.com';
 
 // ─── Types ───────────────────────────────────────────────────────────
@@ -296,25 +301,75 @@ export function formatAllAuthors(authorStr: string | null | undefined): string {
 
 // ─── Core Fetch Wrapper ──────────────────────────────────────────────
 
-async function apiFetch<T>(
-  endpoint: string,
-  options: RequestInit = {}
-): Promise<APIResponse<T>> {
-  const url = `${API_BASE_URL}${endpoint}`;
+function apiEndpoint(endpoint: string): string {
+  const path = endpoint.split('?')[0];
+  if (!path.startsWith('/api/v1/') || /[\\#\x00-\x20\x7f]/.test(path) ||
+      /(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(path)) {
+    throw new TypeError('Expected an API-relative endpoint starting with /api/v1/.');
+  }
+  return `${API_BASE_URL}${endpoint}`;
+}
 
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...(options.headers as Record<string, string> || {}),
-  };
+function assertCurrentSession(snapshot: SessionSnapshot): void {
+  // Recheck the sent session, including expiry while the response or body was pending.
+  const status = checkSessionSnapshot(snapshot);
+  if (status === 'current') return;
+  if (status === 'expired') redirectToLogin();
+  throw new SessionTerminatedError();
+}
 
-  // Attach JWT token if available
-  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('dp_token') : null;
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+async function fetchSessionResponse(endpoint: string, options: RequestInit): Promise<{
+  response: Response;
+  sentSession: SessionSnapshot;
+}> {
+  const url = apiEndpoint(endpoint);
+  const headers = new Headers(options.headers);
+  const sentSession = captureSession();
+  if (!sentSession) {
+    redirectToLogin();
+    throw new SessionTerminatedError();
   }
 
+  headers.set('Authorization', `Bearer ${sentSession.token}`);
   const response = await fetch(url, { ...options, headers });
-  
+  if (response.status === 401) {
+    // A 401 can arrive after logout or a second login. Only its own session may be cleared.
+    if (invalidateSession(sentSession)) redirectToLogin();
+    throw new SessionTerminatedError();
+  }
+
+  if (response.ok) assertCurrentSession(sentSession);
+  return { response, sentSession };
+}
+
+/** Send the current session only to a protected endpoint of the configured API. */
+export async function fetchWithSession(endpoint: string, options: RequestInit = {}): Promise<Response> {
+  const { response, sentSession } = await fetchSessionResponse(endpoint, options);
+  if (response.ok) assertCurrentSession(sentSession);
+  return response;
+}
+
+function jsonHeaders(headersInit?: HeadersInit): Headers {
+  const headers = new Headers(headersInit);
+  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  return headers;
+}
+
+async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<APIResponse<T>> {
+  const headers = jsonHeaders(options.headers);
+  const { response, sentSession } = await fetchSessionResponse(endpoint, { ...options, headers });
+  const data = await parseApiResponse<T>(response);
+  assertCurrentSession(sentSession);
+  return data;
+}
+
+async function publicApiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<APIResponse<T>> {
+  const headers = jsonHeaders(options.headers);
+  headers.delete('Authorization');
+  return parseApiResponse<T>(await fetch(apiEndpoint(endpoint), { ...options, headers }));
+}
+
+async function parseApiResponse<T>(response: Response): Promise<APIResponse<T>> {
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     const text = await response.text();
@@ -350,7 +405,7 @@ export class APIError extends Error {
 // ─── Auth API ────────────────────────────────────────────────────────
 
 export async function login(email: string, password: string): Promise<LoginResult> {
-  const res = await apiFetch<LoginResult>('/api/v1/auth/login', {
+  const res = await publicApiFetch<LoginResult>('/api/v1/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
   });
@@ -358,7 +413,7 @@ export async function login(email: string, password: string): Promise<LoginResul
 }
 
 export async function register(payload: any): Promise<LoginResult> {
-  const res = await apiFetch<LoginResult>('/api/v1/auth/register', {
+  const res = await publicApiFetch<LoginResult>('/api/v1/auth/register', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
@@ -392,28 +447,28 @@ export async function logout(): Promise<void> {
 }
 
 export async function sendOTP(email: string): Promise<void> {
-  await apiFetch('/api/v1/auth/send-otp', {
+  await publicApiFetch('/api/v1/auth/send-otp', {
     method: 'POST',
     body: JSON.stringify({ email }),
   });
 }
 
 export async function verifyOTP(email: string, code: string): Promise<void> {
-  await apiFetch('/api/v1/auth/verify-otp', {
+  await publicApiFetch('/api/v1/auth/verify-otp', {
     method: 'POST',
     body: JSON.stringify({ email, code }),
   });
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
-  await apiFetch('/api/v1/auth/forgot-password', {
+  await publicApiFetch('/api/v1/auth/forgot-password', {
     method: 'POST',
     body: JSON.stringify({ email }),
   });
 }
 
 export async function resetPassword(payload: any): Promise<void> {
-  await apiFetch('/api/v1/auth/reset-password', {
+  await publicApiFetch('/api/v1/auth/reset-password', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
@@ -421,59 +476,8 @@ export async function resetPassword(payload: any): Promise<void> {
 
 // ─── Auth Helpers ────────────────────────────────────────────────────
 
-export function setToken(token: string): void {
-  localStorage.setItem('dp_token', token);
-}
-
-export function getToken(): string | null {
-  return typeof localStorage !== 'undefined' ? localStorage.getItem('dp_token') : null;
-}
-
-export function removeToken(): void {
-  localStorage.removeItem('dp_token');
-}
-
 export function isAuthenticated(): boolean {
   return !!getToken();
-}
-
-export function getUser(): User | null {
-  if (typeof localStorage === 'undefined') return null;
-  const data = localStorage.getItem('dp_user');
-  if (!data) return null;
-  try {
-    return JSON.parse(data);
-  } catch {
-    return null;
-  }
-}
-
-export function getUserRole(): string | null {
-  const user = getUser();
-  return user?.role || null;
-}
-
-export function requireAdminAuth(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (!isAuthenticated()) {
-    window.location.replace('/admin-login');
-    return false;
-  }
-  const role = getUserRole();
-  if (role !== 'admin' && role !== 'superadmin') {
-    window.location.replace('/customer-dashboard');
-    return false;
-  }
-  return true;
-}
-
-export function requireCustomerAuth(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (!isAuthenticated()) {
-    window.location.replace('/customer-login');
-    return false;
-  }
-  return true;
 }
 
 // ─── Books API ───────────────────────────────────────────────────────
@@ -492,7 +496,7 @@ export async function getBooks(filter: BookFilter = {}): Promise<{ books: Book[]
   if (filter.sort) params.set('sort', filter.sort);
 
   const query = params.toString();
-  const res = await apiFetch<Book[]>(`/api/v1/books${query ? '?' + query : ''}`);
+  const res = await publicApiFetch<Book[]>(`/api/v1/books${query ? '?' + query : ''}`);
   return {
     books: res.data || [],
     meta: res.meta || { page: 1, per_page: 12, total: 0, total_pages: 0 },
@@ -500,7 +504,7 @@ export async function getBooks(filter: BookFilter = {}): Promise<{ books: Book[]
 }
 
 export async function getBook(id: string): Promise<Book> {
-  const res = await apiFetch<Book>(`/api/v1/books/${id}`);
+  const res = await publicApiFetch<Book>(`/api/v1/books/${id}`);
   return res.data;
 }
 
@@ -520,26 +524,16 @@ export async function getOrders(filter: OrderFilter = {}): Promise<{ orders: Ord
 }
 
 export async function createOrder(payload: CreateOrderPayload): Promise<Order> {
-  const token = localStorage.getItem("dp_token");
   const res = await apiFetch<Order>('/api/v1/customer/orders', {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
     body: JSON.stringify(payload),
   });
   return res.data;
 }
 
 export async function createAdminOrder(payload: CreateOrderPayload): Promise<Order> {
-  const token = localStorage.getItem("dp_token");
   const res = await apiFetch<Order>('/api/v1/orders', {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
     body: JSON.stringify(payload),
   });
   return res.data;
@@ -551,7 +545,7 @@ export async function getOrder(id: string): Promise<Order> {
 }
 
 export async function getPublicInvoice(idOrInvoice: string): Promise<Order> {
-  const res = await apiFetch<Order>(`/api/v1/invoices/${encodeURIComponent(idOrInvoice)}`);
+  const res = await publicApiFetch<Order>(`/api/v1/invoices/${encodeURIComponent(idOrInvoice)}`);
   return res.data;
 }
 
@@ -655,12 +649,12 @@ export async function validateBook(id: string, status: 'approved' | 'rejected', 
 // ─── Services API ────────────────────────────────────────────────────
 
 export async function getServices(activeOnly = true): Promise<Service[]> {
-  const res = await apiFetch<Service[]>(`/api/v1/services?active_only=${activeOnly}`);
+  const res = await publicApiFetch<Service[]>(`/api/v1/services?active_only=${activeOnly}`);
   return res.data || [];
 }
 
 export async function getService(id: string): Promise<Service> {
-  const res = await apiFetch<Service>(`/api/v1/services/${id}`);
+  const res = await publicApiFetch<Service>(`/api/v1/services/${id}`);
   return res.data;
 }
 
@@ -687,7 +681,7 @@ export async function deleteService(id: string): Promise<void> {
 // ─── Core Services (Layanan Kami) API ────────────────────────────────
 
 export async function getCoreServices(): Promise<CoreService[]> {
-  const res = await apiFetch<CoreService[]>('/api/v1/core-services');
+  const res = await publicApiFetch<CoreService[]>('/api/v1/core-services');
   return res.data;
 }
 
@@ -723,12 +717,12 @@ export interface Category {
 }
 
 export async function getCategories(): Promise<Category[]> {
-  const res = await apiFetch<Category[]>('/api/v1/categories');
+  const res = await publicApiFetch<Category[]>('/api/v1/categories');
   return res.data || [];
 }
 
 export async function getCategory(id: string): Promise<Category> {
-  const res = await apiFetch<Category>(`/api/v1/categories/${id}`);
+  const res = await publicApiFetch<Category>(`/api/v1/categories/${id}`);
   return res.data;
 }
 
@@ -763,17 +757,10 @@ export interface UploadResult {
 export async function uploadImage(file: File): Promise<UploadResult> {
   const formData = new FormData();
   formData.append('image', file);
-  
-  const token = getToken();
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
 
-  const response = await fetch(`${API_BASE_URL}/api/v1/upload`, {
+  const { response, sentSession } = await fetchSessionResponse('/api/v1/upload', {
     method: 'POST',
     body: formData,
-    headers,
   });
 
   const data = await response.json();
@@ -781,6 +768,7 @@ export async function uploadImage(file: File): Promise<UploadResult> {
     throw new Error(data.message || 'Failed to upload image');
   }
 
+  assertCurrentSession(sentSession);
   return data.data;
 }
 
@@ -788,17 +776,10 @@ export async function uploadDraft(file: File, orderId: string): Promise<UploadRe
   const formData = new FormData();
   formData.append('draft', file);
   formData.append('order_id', orderId);
-  
-  const token = getToken();
-  const headers: Record<string, string> = {};
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
 
-  const response = await fetch(`${API_BASE_URL}/api/v1/upload/draft`, {
+  const { response, sentSession } = await fetchSessionResponse('/api/v1/upload/draft', {
     method: 'POST',
     body: formData,
-    headers,
   });
 
   const data = await response.json();
@@ -806,6 +787,7 @@ export async function uploadDraft(file: File, orderId: string): Promise<UploadRe
     throw new Error(data.message || 'Failed to upload draft');
   }
 
+  assertCurrentSession(sentSession);
   return data.data;
 }
 
@@ -852,7 +834,7 @@ export interface Review {
 }
 
 export async function getReviews(page = 1, limit = 10): Promise<{ reviews: Review[]; meta: PaginationMeta }> {
-  const res = await apiFetch<Review[]>(`/api/v1/reviews?page=${page}&per_page=${limit}`);
+  const res = await publicApiFetch<Review[]>(`/api/v1/reviews?page=${page}&per_page=${limit}`);
   return {
     reviews: res.data || [],
     meta: res.meta || { page, per_page: limit, total: 0, total_pages: 0 },
@@ -860,7 +842,7 @@ export async function getReviews(page = 1, limit = 10): Promise<{ reviews: Revie
 }
 
 export async function getReview(id: string): Promise<Review> {
-  const res = await apiFetch<Review>(`/api/v1/reviews/${id}`);
+  const res = await publicApiFetch<Review>(`/api/v1/reviews/${id}`);
   return res.data;
 }
 
@@ -911,10 +893,10 @@ export interface Settings {
 
 export const settingsApi = {
   get: async (): Promise<{ data: Settings }> => {
-    return apiFetch<{ data: Settings }>('/api/v1/settings');
+    return publicApiFetch<Settings>('/api/v1/settings');
   },
-  update: async (payload: Partial<Settings>): Promise<{ data: Settings }> => {
-    return apiFetch<{ data: Settings }>('/api/v1/settings', {
+  update: async (payload: Partial<Settings>): Promise<{ success: boolean; message: string }> => {
+    return apiFetch<void>('/api/v1/settings', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -940,21 +922,21 @@ export interface RegionOption {
 }
 
 export async function getProvinces(): Promise<RegionOption[]> {
-  const res = await apiFetch<RegionOption[]>('/api/v1/regions/provinces');
+  const res = await publicApiFetch<RegionOption[]>('/api/v1/regions/provinces');
   return res.data || [];
 }
 
 export async function getRegencies(provinceCode: string): Promise<RegionOption[]> {
-  const res = await apiFetch<RegionOption[]>(`/api/v1/regions/provinces/${provinceCode}/regencies`);
+  const res = await publicApiFetch<RegionOption[]>(`/api/v1/regions/provinces/${provinceCode}/regencies`);
   return res.data || [];
 }
 
 export async function getDistricts(regencyCode: string): Promise<RegionOption[]> {
-  const res = await apiFetch<RegionOption[]>(`/api/v1/regions/regencies/${regencyCode}/districts`);
+  const res = await publicApiFetch<RegionOption[]>(`/api/v1/regions/regencies/${regencyCode}/districts`);
   return res.data || [];
 }
 
 export async function getVillages(districtCode: string): Promise<RegionOption[]> {
-  const res = await apiFetch<RegionOption[]>(`/api/v1/regions/districts/${districtCode}/villages`);
+  const res = await publicApiFetch<RegionOption[]>(`/api/v1/regions/districts/${districtCode}/villages`);
   return res.data || [];
 }

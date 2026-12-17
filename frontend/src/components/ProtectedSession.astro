@@ -1,0 +1,75 @@
+---
+interface Props {
+  area: 'admin' | 'customer';
+}
+const { area } = Astro.props;
+---
+
+<div data-protected-session={area} hidden inert>
+  <slot />
+</div>
+
+<style>
+  [data-protected-session][hidden] {
+    display: none !important;
+  }
+</style>
+
+<script>
+  import { captureSession, requireSession, watchSession } from '../lib/session';
+
+  const root = document.querySelector<HTMLElement>('[data-protected-session]');
+  const area = root?.dataset.protectedSession;
+  if (root && (area === 'admin' || area === 'customer')) {
+    let displayedSession: ReturnType<typeof captureSession> = null;
+    let suspended = false;
+    let reloading = false;
+
+    const hide = () => {
+      root.hidden = true;
+      root.inert = true;
+    };
+
+    const render = (active: boolean) => {
+      if (suspended || document.hidden || reloading || !active) {
+        hide();
+        return;
+      }
+
+      const current = captureSession();
+      if (!current) {
+        hide();
+        return;
+      }
+
+      // A different login must reload the page, not reveal another account's DOM.
+      if (displayedSession && (
+        current.token !== displayedSession.token ||
+        current.version !== displayedSession.version
+      )) {
+        hide();
+        reloading = true;
+        window.location.reload();
+        return;
+      }
+
+      displayedSession = current;
+      root.inert = false;
+      root.hidden = false;
+    };
+
+    watchSession(area, render);
+
+    window.addEventListener('pagehide', () => {
+      suspended = true;
+      hide();
+    });
+    window.addEventListener('pageshow', () => {
+      suspended = false;
+      render(requireSession(area));
+    });
+    document.addEventListener('visibilitychange', () => {
+      render(!document.hidden && requireSession(area));
+    });
+  }
+</script>
