@@ -1,7 +1,8 @@
 # ==========================================
 # Digital Papyrus Frontend - Astro Static
 # ==========================================
-FROM node:lts-alpine AS builder
+# Build portable static assets on the build host to avoid target emulation.
+FROM --platform=$BUILDPLATFORM node:lts-alpine AS builder
 
 WORKDIR /app
 
